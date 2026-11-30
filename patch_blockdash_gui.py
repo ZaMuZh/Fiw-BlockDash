@@ -216,6 +216,6 @@ public final class BlockDashAdvancedScreen extends class_437 {
 ''')
 mf=list(root.rglob("fabric.mod.json"))
 if len(mf)!=1: raise SystemExit(f"fabric.mod.json count {len(mf)}")
-raw=mf[0].read_text().replace(chr(92)+"n","").strip();m=json.loads(raw);m["environment"]="*";m["version"]="0.2.3";m.setdefault("entrypoints",{})["client"]=["com.fiw.blockdash.FiwBlockDashClient"]
+raw=mf[0].read_text().replace(chr(92)+"n","").strip();m=json.loads(raw);m["environment"]="*";m["version"]="0.2.4";m.setdefault("entrypoints",{})["client"]=["com.fiw.blockdash.FiwBlockDashClient"]
 mf[0].write_text(json.dumps(m,indent=2)+"\n")
 print("Generated client screen and /blockdashui.")
