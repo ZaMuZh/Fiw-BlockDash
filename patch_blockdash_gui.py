@@ -11,7 +11,7 @@ import net.minecraft.class_4185;
 import net.minecraft.class_437;
 public final class BlockDashScreen extends class_437 {
  private static final String A="main";
- private double speed=2.0,push=0.16; private int duration=90,widthValue=9;
+ private double speed=2.0,push=0.16; private int duration=90,widthValue=9,wallType=0;
  public BlockDashScreen(){super(class_2561.method_43470("Fiw BlockDash"));}
  @Override protected void method_25426(){
   int cx=field_22789/2,y=Math.max(32,field_22790/2-110);
@@ -28,7 +28,11 @@ public final class BlockDashScreen extends class_437 {
   add("Anchura +",cx+3,y,102,20,()->{widthValue=Math.min(64,widthValue+1);send("blockdash width "+A+" "+widthValue);});y+=24;
   add("INICIAR",cx-105,y,102,20,"blockdash start "+A);
   add("DETENER",cx+3,y,102,20,"blockdash stop "+A);y+=24;
-  add("Editor de paredes",cx-105,y,210,20,()->class_310.method_1551().method_1507(new BlockDashWallEditor(this)));y+=24;\n  add("Información",cx-105,y,210,20,"blockdash info "+A);y+=24;
+  add("Editor de paredes",cx-105,y,210,20,()->class_310.method_1551().method_1507(new BlockDashWallEditor(this)));y+=24;
+  add("Tipo pared −",cx-105,y,102,20,()->{wallType=Math.max(0,wallType-1);send("blockdash walltype "+A+" "+wallType);});
+  add("Tipo pared +",cx+3,y,102,20,()->{wallType=Math.min(19,wallType+1);send("blockdash walltype "+A+" "+wallType);});y+=24;
+  add("Paredes aleatorias",cx-105,y,210,20,"blockdash wallrandom "+A);y+=24;
+  add("Información",cx-105,y,210,20,"blockdash info "+A);y+=24;
   add("Cerrar",cx-105,y,210,20,this::method_25419);
  }
  private void add(String s,int x,int y,int w,int h,String command){add(s,x,y,w,h,()->send(command));}
@@ -71,7 +75,7 @@ public final class BlockDashWallEditor extends class_437 {
  private final boolean[][] cells;
  public BlockDashWallEditor(class_437 parent){this(parent,initial());}
  private BlockDashWallEditor(class_437 parent,boolean[][] cells){super(class_2561.method_43470("Editor de paredes"));this.parent=parent;this.cells=cells;}
- private static boolean[][] initial(){boolean[][] a=new boolean[5][9];for(int r=0;r<5;r++)for(int c=0;c<9;c++)a[r][c]=!(c>=3&&c<=5&&r<4);return a;}
+ private static boolean[][] initial(){boolean[][] a=new boolean[5][9];for(int r=0;r<5;r++)for(int c=0;c<9;c++)a[r][c]=!(c>=3&&c<=5);return a;}
  @Override protected void method_25426(){
   int sx=field_22789/2-81,sy=Math.max(36,field_22790/2-58);
   for(int r=0;r<5;r++)for(int c=0;c<9;c++){
