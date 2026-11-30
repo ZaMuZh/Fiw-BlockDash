@@ -87,6 +87,9 @@ jobs:
       - name: Add in-game configuration panel
         working-directory: source
         run: python3 ../patch_blockdash_gui.py
+      - name: Add custom wall editor support
+        working-directory: source
+        run: python3 ../patch_blockdash_customwalls.py
       - name: Configure intermediary mappings
         working-directory: source
         run: |
