@@ -81,9 +81,9 @@ jobs:
           print("Removed OP checks:", removed)
           print("Set Fabric environment to '*' so the mod loads in singleplayer clients.")
           PY
-      - name: Patch moving walls with physical blocks
+      - name: Patch stable display walls and jump hurdles
         working-directory: source
-        run: python3 ../patch_blockdash.py
+        run: python3 ../patch_blockdash_clean.py
       - name: Configure intermediary mappings
         working-directory: source
         run: |
