@@ -33,7 +33,7 @@ replace_once(
 replace_once(
     "        addStyledWall(blocks, hazards, base, primary, accent, detail, wallHeight, safeGap, gap, pattern);",
     """        if (pattern >= 12) {
-            addLowJumpWall(blocks, hazards, base, primary, accent, detail);
+            addLowJumpWall(blocks, hazards, base, primary, accent, detail, pattern - 12);
         } else {
             addStyledWall(blocks, hazards, base, primary, accent, detail, wallHeight, safeGap, gap, pattern);
         }""",
@@ -44,16 +44,32 @@ replace_once(
 # full-width concrete hurdle: the player must jump it, not walk around it.
 pattern = r"(?s)    private void addLowJumpWall\(List<class_8115> blocks, List<class_8115> hazards,.*?\n    }\n\n    private record PlatformTile"
 replacement = """    private void addLowJumpWall(List<class_8115> blocks, List<class_8115> hazards,
-                                class_243 base, class_2680 primary, class_2680 accent, class_2680 detail) {
-        // Una barra de hormigón de un bloque de alto cruza todo el recorrido:
-        // se supera saltando y no se puede rodear por los laterales.
-        int depth = 1;
-        for (int lane = 0; lane < width; lane++) {
-            class_243 pos = base.method_1019(side.method_1021(lane))
-                .method_1019(travel.method_1021(depth));
-            int before = blocks.size();
-            addDisplay(blocks, pos, primary);
-            if (blocks.size() > before) hazards.add(blocks.get(blocks.size() - 1));
+                                class_243 base, class_2680 primary, class_2680 accent, class_2680 detail,
+                                int style) {
+        // Variantes de salto: barra simple, doble, alta, triple y secuencias
+        // escalonadas. Cada barra ocupa todo el ancho para no poder rodearla.
+        int[] depths;
+        int[] heights;
+        switch (style) {
+            case 0 -> { depths = new int[]{1}; heights = new int[]{1}; }                 // salto simple
+            case 1 -> { depths = new int[]{1, 5}; heights = new int[]{1, 1}; }           // doble salto
+            case 2 -> { depths = new int[]{1}; heights = new int[]{2}; }                 // barra alta
+            case 3 -> { depths = new int[]{1, 4, 7}; heights = new int[]{1, 1, 1}; }     // triple salto
+            case 4 -> { depths = new int[]{1, 4, 7}; heights = new int[]{1, 2, 1}; }     // escalonada
+            case 5 -> { depths = new int[]{1, 2, 3}; heights = new int[]{1, 1, 1}; }     // barra larga
+            case 6 -> { depths = new int[]{1, 5}; heights = new int[]{2, 1}; }           // alta + baja
+            default -> { depths = new int[]{1, 4, 7, 10}; heights = new int[]{1, 1, 2, 1}; } // combo
+        }
+        for (int i = 0; i < depths.length; i++) {
+            for (int lane = 0; lane < width; lane++) {
+                for (int y = 0; y < heights[i]; y++) {
+                    class_243 pos = base.method_1019(side.method_1021(lane))
+                        .method_1019(travel.method_1021(depths[i])).method_1031(0, y, 0);
+                    int before = blocks.size();
+                    addDisplay(blocks, pos, primary);
+                    if (blocks.size() > before) hazards.add(blocks.get(blocks.size() - 1));
+                }
+            }
         }
     }
 
