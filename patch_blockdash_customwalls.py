@@ -120,6 +120,9 @@ method='''    private static final String[][] DESIGNS = {
 
 '''
 s=s[:start]+method+s[end:]
+s=s.replace("        elapsedTicks = 0;", "        designIndex = 0;\n        lastColor = -1;\n        elapsedTicks = 0;")
+s=s.replace("if (start.method_1022(end) < 8)", "if (Math.abs(start.field_1351-end.field_1351)>0.01 || (Math.abs(start.field_1352-end.field_1352)>0.01 && Math.abs(start.field_1350-end.field_1350)>0.01)) throw new IllegalStateException(\"Inicio y final deben estar alineados en un eje horizontal.\");\n        if (width != 9) throw new IllegalStateException(\"Los diseños actuales requieren una arena de 9 bloques de ancho.\");\n        if (start.method_1022(end) < 8)")
+s=s.replace("if (++spawnTicks >= spawnInterval)", "if (++spawnTicks >= Math.max(spawnInterval, (int)Math.ceil(100.0 / Math.max(0.1, speed))))")
 # Correct direction: travel points from start to end; delta is negative travel.
 
 # Fix repeated wall penetration, not just one push per encounter.
