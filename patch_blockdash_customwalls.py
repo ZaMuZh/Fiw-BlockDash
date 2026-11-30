@@ -65,8 +65,9 @@ method='''    private static final String[][] DESIGNS = {
     };
     private int designIndex = 0;
     private int lastColor = -1;
-    int obstacleSpacing = 12;
+    double obstacleSpacing = 12;
     int jumpSpacing = 2;
+    private double distanceSinceSpawn = 0;
     boolean accelerate = true;
 
     private void spawnWall() {
@@ -81,7 +82,7 @@ method='''    private static final String[][] DESIGNS = {
         if (customWallPattern != null) {
             addDesignLayer(blocks, platforms, hazards, base, primary, customWallPattern);
         } else {
-            int pattern = Math.floorMod(designIndex++, DESIGNS.length);
+            int pattern = selectedWallType >= 0 ? Math.floorMod(selectedWallType, DESIGNS.length) : Math.floorMod(designIndex++, DESIGNS.length);
             String[] design = DESIGNS[pattern];
             primary = net.minecraft.class_7923.field_41175.method_10223(net.minecraft.class_2960.method_60655("minecraft", design[0] + "_concrete")).method_9564();
             for (int layer = 1; layer < design.length; layer++) {
@@ -135,9 +136,11 @@ method='''    private static final String[][] DESIGNS = {
 
 '''
 s=s[:start]+method+s[end:]
-s=s.replace("        elapsedTicks = 0;", "        designIndex = 0;\n        lastColor = -1;\n        elapsedTicks = 0;")
+s=s.replace("        elapsedTicks = 0;", "        designIndex = 0;\n        lastColor = -1;\n        distanceSinceSpawn = 0;\n        elapsedTicks = 0;")
 s=s.replace("if (start.method_1022(end) < 8)", "if (Math.abs(start.field_1351-end.field_1351)>0.01 || (Math.abs(start.field_1352-end.field_1352)>0.01 && Math.abs(start.field_1350-end.field_1350)>0.01)) throw new IllegalStateException(\"Inicio y final deben estar alineados en un eje horizontal.\");\n        if (width != 9) throw new IllegalStateException(\"Los diseños actuales requieren una arena de 9 bloques de ancho.\");\n        if (start.method_1022(end) < 8)")
-s=s.replace("if (++spawnTicks >= spawnInterval)", "if (++spawnTicks >= Math.max(spawnInterval, (int)Math.ceil(100.0 / Math.max(0.1, speed))))")
+s=s.replace("double speed = startSpeed + (maxSpeed - startSpeed) * progress;", "double speed = accelerate ? startSpeed + (Math.max(startSpeed, maxSpeed) - startSpeed) * progress : startSpeed;")
+s=s.replace("if (++spawnTicks >= spawnInterval) {\n            spawnTicks = 0;\n            spawnWall();\n        }", "distanceSinceSpawn += speed / 20.0;\n        if (distanceSinceSpawn >= Math.max(obstacleSpacing, jumpSpacing + 4.0)) {\n            distanceSinceSpawn = 0;\n            spawnWall();\n        }")
+s=s.replace("if (wall.position.method_1020(start).method_1026(travel) <= 0)", "if (wall.position.method_1020(start).method_1026(travel) < -2.0)")
 # Correct direction: travel points from start to end; delta is negative travel.
 
 # Fix repeated wall penetration, not just one push per encounter.
