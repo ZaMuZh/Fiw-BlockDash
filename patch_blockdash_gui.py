@@ -45,7 +45,6 @@ public final class BlockDashScreen extends class_437 {
   ctx.method_25294(cx-125,top,cx+125,Math.min(field_22790-5,top+292),0xD9101020);
   ctx.method_27534(field_22793,class_2561.method_43470("FIW BLOCKDASH"),cx,top+7,0xFFB35CFF);
   ctx.method_27534(field_22793,class_2561.method_43470("Arena: main | Panel de configuración"),cx,top+21,0xFFFFFFFF);
-  ctx.method_27534(field_22793,class_2561.method_43470("Abre con /blockdashui"),cx,top+278,0xFFBBBBBB);
   super.method_25394(ctx,mx,my,delta);
  }
 }
