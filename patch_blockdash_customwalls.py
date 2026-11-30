@@ -30,34 +30,78 @@ field='    double pushStrength = 0.16;'
 if "String customWallPattern;" not in s: s=s.replace(field,field+"\n    String customWallPattern;")
 start=s.index("    private void spawnWall() {")
 end=s.index("    private class_2680 palette(int index)",start)
-method='''    private void spawnWall() {
+method='''    private static final String[][] DESIGNS = {
+        {"SALTO1", "000000000/000000000/000000000/000000000/222222222", "000000000/000000000/000000000/111111111/111111111"},
+        {"PARED1", "111000111/111000111/111000111/111000111/111000111"},
+        {"PARED2", "000111000/000111000/000111000/000111000/000111000"},
+        {"SALTO 2", "000000000/000000000/000000000/000000000/222000222", "000000000/000000000/000000000/111000111/111000111"},
+        {"PARED3", "111001111/111001111/111001111/111001111/111001111"},
+        {"PARED 4", "111111111/111000111/111000111/001000100/001000100"},
+        {"PARED5", "011011011/011011011/011011011/011011011/011011011"},
+        {"PARED6", "111000111/111000111/111000111/111000111/111111111"},
+        {"SALTO3", "000000000/000000000/000000000/000000000/002222200", "100110001/100110001/100110001/100110001/111111111"},
+        {"SALTAR1", "000000000/000000000/000000000/000000000/111111111"},
+        {"ARCO IZQUIERDO", "111111111/001111111/001111111/001111111/001111111"},
+        {"ARCO DERECHO", "111111111/111111000/111111000/111111000/111111000"},
+        {"DOBLE PASO", "111111111/100111001/100111001/100111001/100111001"},
+        {"ZIGZAG", "000111111/000111111/000111111/000111111/000111111", "111111000/111111000/111111000/111111000/111111000"},
+        {"ESCALON CENTRAL", "000000000/000000000/000000000/000000000/002222200", "000000000/000000000/000000000/001111100/001111100"},
+        {"TRES CARRILES", "111111111/001001001/001001001/001001001/001001001"},
+        {"SALTO LATERAL", "000000000/000000000/000000000/000000000/222200000", "000000000/000000000/000000000/111100000/111100000"},
+        {"PASO ESTRECHO", "111100111/111100111/111100111/111100111/111100111"},
+        {"BARRERA ASIMETRICA", "000000000/000000000/000000000/111000000/111111111"},
+        {"ARCO ANCHO", "111111111/110000011/110000011/110000011/110000011"}
+    };
+    private int designIndex = 0;
+    private int lastColor = -1;
+
+    private void spawnWall() {
         class_5819 random = world.method_8409();
         List<class_8115> blocks = new ArrayList<>();
         List<PlatformTile> platforms = new ArrayList<>();
         List<class_8115> hazards = new ArrayList<>();
-        class_243 base = end.method_1020(side.method_1021((width - 1) / 2.0));
-        int paletteIndex = random.method_43048(8);
+        class_243 base = end.method_1020(side.method_1021(4));
+        int paletteIndex = (lastColor + 1 + random.method_43048(7)) % 8;
+        lastColor = paletteIndex;
         class_2680 primary = palette(paletteIndex);
-        class_2680 accent = palette((paletteIndex + 3) % 8);
-        class_2680 detail = palette((paletteIndex + 5) % 8);
         if (customWallPattern != null) {
-            addCustomWall(blocks, hazards, base, primary);
+            addDesignLayer(blocks, platforms, hazards, base, primary, customWallPattern);
         } else {
             int pattern = random.method_43048(20);
-            int gap = Math.min(openingWidth, Math.max(2, width - 1));
-            int gapStart = random.method_43048(Math.max(1, width - gap + 1));
-            addStyledWall(blocks, hazards, base, primary, accent, detail, wallHeight, gapStart, gap, pattern);
+            String[] design = DESIGNS[Math.floorMod(pattern, DESIGNS.length)];
+            for (int layer = 1; layer < design.length; layer++) {
+                class_243 layerBase = base.method_1019(travel.method_1021((layer - design.length + 1) * 2.0));
+                addDesignLayer(blocks, platforms, hazards, layerBase, primary, design[layer]);
+            }
         }
-        if (!blocks.isEmpty()) walls.add(new Wall(blocks, platforms, hazards, end, world));
+        if (!blocks.isEmpty() || !platforms.isEmpty()) walls.add(new Wall(blocks, platforms, hazards, end, world));
+    }
+
+    private void addDesignLayer(List<class_8115> blocks, List<PlatformTile> platforms, List<class_8115> hazards, class_243 base, class_2680 state, String pattern) {
+        String[] rows = pattern.split("/");
+        for (int row = 0; row < rows.length; row++) {
+            for (int lane = 0; lane < 9; lane++) {
+                char cell = rows[row].charAt(lane);
+                if (cell == '0') continue;
+                class_243 pos = base.method_1019(side.method_1021(lane)).method_1031(0, rows.length - 1 - row, 0).method_1031(-0.5, 0, -0.5);
+                if (cell == '2') {
+                    platforms.add(new PlatformTile(pos, state));
+                } else {
+                    int before = blocks.size();
+                    addDisplay(blocks, pos, state);
+                    if (blocks.size() > before) hazards.add(blocks.get(blocks.size() - 1));
+                }
+            }
+        }
     }
 
     boolean setCustomWallPattern(String pattern) {
         String[] rows = pattern.split("/", -1);
         if (rows.length < 1 || rows.length > 8) return false;
         for (String row : rows) {
-            if (row.length() != 9 || !row.matches("[01]{9}")) return false;
-            if (row.chars().allMatch(ch -> ch == '0') || row.chars().allMatch(ch -> ch == '1')) return false;
+            if (row.length() != 9 || !row.matches("[012]{9}")) return false;
         }
+        if (pattern.chars().noneMatch(ch -> ch == '1' || ch == '2')) return false;
         customWallPattern = String.join("/", rows);
         return true;
     }
@@ -76,5 +120,25 @@ method='''    private void spawnWall() {
 
 '''
 s=s[:start]+method+s[end:]
+# Correct direction: travel points from start to end; delta is negative travel.
+
+# Fix repeated wall penetration, not just one push per encounter.
+s=s.replace("if (hit && alreadyPushed.add(uuid)) {", "if (hit) {")
+s=s.replace("player.method_5762(direction.field_1352 * push, 0.08, direction.field_1350 * push);", """double distance = 0.0;
+                    for (class_8115 block : hazards) {
+                        class_238 obstacle = new class_238(block.method_23317(), block.method_23318(), block.method_23321(), block.method_23317()+1, block.method_23318()+1, block.method_23321()+1);
+                        if (!box.method_994(obstacle)) continue;
+                        if (direction.field_1352 > 0.5) distance=Math.max(distance, obstacle.field_1320-box.field_1323);
+                        else if (direction.field_1352 < -0.5) distance=Math.max(distance, box.field_1320-obstacle.field_1323);
+                        else if (direction.field_1350 > 0.5) distance=Math.max(distance, obstacle.field_1324-box.field_1321);
+                        else if (direction.field_1350 < -0.5) distance=Math.max(distance, box.field_1324-obstacle.field_1321);
+                    }
+                    double correction=distance+0.02;
+                    player.method_5814(player.method_23317()+direction.field_1352*correction, player.method_23318(), player.method_23321()+direction.field_1350*correction);
+                    if (alreadyPushed.add(uuid)) player.method_5762(direction.field_1352*push, 0, direction.field_1350*push);""")
+s=s.replace("if (hit) {", "if (!hit) alreadyPushed.remove(uuid);\n                if (hit) {")
+# Prevent cleanup from replacing blocks that are no longer occupied by a pad.
+s=s.replace("for (class_2338 pos : originalBlocks.keySet()) {", "for (class_2338 pos : activePlatformBlocks) {")
+
 p.write_text(s)
 print("Added custom wall command and validated 9x8 patterns.")
