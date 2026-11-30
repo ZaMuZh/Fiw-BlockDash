@@ -56,10 +56,16 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.minecraft.class_310;
 public final class FiwBlockDashClient implements ClientModInitializer {
  @Override public void onInitializeClient(){
-  ClientCommandRegistrationCallback.EVENT.register((dispatcher,registryAccess)->
+  System.out.println("[Fiw BlockDash] CLIENT initializer ejecutado");
+  ClientCommandRegistrationCallback.EVENT.register((dispatcher,registryAccess)->{
+   System.out.println("[Fiw BlockDash] Registrando comandos cliente /blockdashui y /blockdashmenu");
    dispatcher.register(ClientCommandManager.literal("blockdashui").executes(context->{
     class_310.method_1551().method_1507(new BlockDashScreen());return 1;
-   })));
+   }));
+   dispatcher.register(ClientCommandManager.literal("blockdashmenu").executes(context->{
+    class_310.method_1551().method_1507(new BlockDashScreen());return 1;
+   }));
+  });
  }
 }
 ''')
