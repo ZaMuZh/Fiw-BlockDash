@@ -17,6 +17,7 @@ public final class BlockDashScreen extends class_437 {
  public BlockDashScreen(){super(class_2561.method_43470("Fiw BlockDash"));}
  String arenaId(){return arena;}
  @Override public boolean method_25421(){return false;}
+ @Override public void method_25420(class_332 ctx,int mx,int my,float delta){}
  @Override protected void method_25426(){
   int cx=field_22789/2;
   int h=Math.max(14,Math.min(20,(field_22790-64)/6-3)), step=h+3;
@@ -103,6 +104,7 @@ public final class BlockDashWallEditor extends class_437 {
  private final boolean[][] cells;
  private String status="Pulsa cada casilla: sólido / hueco";
  @Override public boolean method_25421(){return false;}
+ @Override public void method_25420(class_332 ctx,int mx,int my,float delta){}
  public BlockDashWallEditor(BlockDashScreen parent){this(parent,initial());}
  private BlockDashWallEditor(BlockDashScreen parent,boolean[][] cells){super(class_2561.method_43470("Editor de paredes"));this.parent=parent;this.cells=cells;}
  private static boolean[][] initial(){boolean[][] a=new boolean[5][9];for(int r=0;r<5;r++)for(int c=0;c<9;c++)a[r][c]=!(c>=3&&c<=5);return a;}
@@ -118,11 +120,11 @@ public final class BlockDashWallEditor extends class_437 {
   }
   int y=sy+104;
   add("Guardar diseño",field_22789/2-104,y,100,20,this::save);
-  add("Aleatorias",field_22789/2+4,y,100,20,()->{send("blockdash customclear "+parent.arenaId());class_310.method_1551().method_1507(parent);});
+  add("Recorrido 1",field_22789/2+4,y,100,20,()->{send("blockdash customclear "+parent.arenaId());class_310.method_1551().method_1507(parent);});
   add("Volver",field_22789/2-104,y+24,208,20,()->class_310.method_1551().method_1507(parent));
  }
  private boolean[][] copy(){boolean[][] a=new boolean[5][9];for(int r=0;r<5;r++)System.arraycopy(cells[r],0,a[r],0,9);return a;}
- private void save(){StringBuilder s=new StringBuilder();for(int r=0;r<5;r++){if(r>0)s.append('/');for(int c=0;c<9;c++)s.append(cells[r][c]?'1':'0');}for(boolean[] row:cells){int count=0;for(boolean cell:row)if(cell)count++;if(count==0||count==row.length){status="Cada fila necesita bloques y huecos.";return;}}send("blockdash custom "+parent.arenaId()+" "+s);status="Diseño enviado. Revisa el chat.";}
+ private void save(){StringBuilder s=new StringBuilder();for(int r=0;r<5;r++){if(r>0)s.append('/');for(int c=0;c<9;c++)s.append(cells[r][c]?'1':'0');}boolean hasBlock=false;for(boolean[] row:cells)for(boolean cell:row)hasBlock|=cell;if(!hasBlock){status="Añade algún bloque.";return;}send("blockdash custom "+parent.arenaId()+" "+s);status="Diseño enviado. Revisa el chat.";}
  private void add(String label,int x,int y,int w,int h,Runnable action){method_37063(class_4185.method_46430(class_2561.method_43470(label),b->action.run()).method_46434(x,y,w,h).method_46431());}
  private static void send(String command){class_310 c=class_310.method_1551();if(c.method_1562()!=null)c.method_1562().method_45730(command);}
  @Override public void method_25394(class_332 ctx,int mx,int my,float delta){
@@ -155,19 +157,20 @@ public final class BlockDashAdvancedScreen extends class_437 {
   super(class_2561.method_43470("Ajustes BlockDash"));
   this.parent=parent;this.geometry=geometry;
   if(geometry){
-   labels=new String[]{"Anchura","Altura","Hueco","Tipo (0-19)"};
-   commands=new String[]{"width","wallheight","gap","walltype"};
-   mins=new double[]{3,4,1,0};maxs=new double[]{64,8,6,19};
+   labels=new String[]{"Separación (b)","Salto-pared (b)","Aceleración 0/1","Tipo (0-30)"};
+   commands=new String[]{"spacing","jumpspacing","acceleration","walltype"};
+   mins=new double[]{6,1,0,0};maxs=new double[]{64,3,1,30};
    integers=new boolean[]{true,true,true,true};
   }else{
-   labels=new String[]{"Velocidad inicial","Velocidad máxima","Duración (s)","Intervalo (ticks)","Empuje"};
-   commands=new String[]{"speed","maxspeed","duration","interval","push"};
-   mins=new double[]{0.1,0.1,10,10,0.01};maxs=new double[]{10,15,3600,400,3};
+   labels=new String[]{"Velocidad inicial","Velocidad máxima","Duración (s)","Separación (b)","Empuje"};
+   commands=new String[]{"speed","maxspeed","duration","spacing","push"};
+   mins=new double[]{0.1,0.1,10,6,0.01};maxs=new double[]{10,15,3600,64,3};
    integers=new boolean[]{false,false,true,true,false};
   }
   java.util.Arrays.fill(values,"");
  }
  @Override public boolean method_25421(){return false;}
+ @Override public void method_25420(class_332 ctx,int mx,int my,float delta){}
  @Override protected void method_25426(){
   int cx=field_22789/2;
   rowHeight=Math.max(14,Math.min(20,(field_22790-64)/6-3));step=rowHeight+3;
@@ -182,7 +185,7 @@ public final class BlockDashAdvancedScreen extends class_437 {
    method_37063(field);
    add("Aplicar",cx+64,y,49,rowHeight,()->apply(k));y+=step;
   }
-  if(geometry){add("Paredes aleatorias",cx-113,y,226,rowHeight,()->send("wallrandom",""));y+=step;}
+  if(geometry){add("Activar Recorrido 1",cx-113,y,226,rowHeight,()->send("wallrandom",""));y+=step;}
   add("Volver",cx-113,y,226,rowHeight,()->class_310.method_1551().method_1507(parent));
  }
  private void apply(int i){
@@ -213,6 +216,6 @@ public final class BlockDashAdvancedScreen extends class_437 {
 ''')
 mf=list(root.rglob("fabric.mod.json"))
 if len(mf)!=1: raise SystemExit(f"fabric.mod.json count {len(mf)}")
-raw=mf[0].read_text().replace(chr(92)+"n","").strip();m=json.loads(raw);m["environment"]="*";m["version"]="0.2.1";m.setdefault("entrypoints",{})["client"]=["com.fiw.blockdash.FiwBlockDashClient"]
+raw=mf[0].read_text().replace(chr(92)+"n","").strip();m=json.loads(raw);m["environment"]="*";m["version"]="0.2.2";m.setdefault("entrypoints",{})["client"]=["com.fiw.blockdash.FiwBlockDashClient"]
 mf[0].write_text(json.dumps(m,indent=2)+"\n")
 print("Generated client screen and /blockdashui.")
