@@ -177,6 +177,6 @@ if "getStartPosition()" not in a:
 
 if "int selectedWallType = -1;" not in a:
  a=a.replace("    String customWallPattern;","    String customWallPattern;\n    int selectedWallType = -1;")
-a=a.replace("int pattern = random.method_43048(20);","int pattern = selectedWallType >= 0 ? selectedWallType : random.method_43048(20);")
+a=a.replace("int pattern = random.method_43048(20);","int pattern = selectedWallType >= 0 ? selectedWallType : Math.floorMod(designIndex++, DESIGNS.length);")
 p.write_text(a)
 print("Added persistent arena settings and selectable wall types.")
