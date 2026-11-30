@@ -11,7 +11,11 @@ s=s.replace("import java.util.Locale;","import java.util.Locale;\nimport java.io
 marker="    private static final Map<String, DashArena> ARENAS = new ConcurrentHashMap<>();"
 s=s.replace(marker,marker+"\n    private static final Properties SAVED = new Properties();\n    private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve(\"fiw-blockdash.properties\");")
 s=s.replace("    public void onInitialize() {\n        LOGGER.info", "    public void onInitialize() {\n        loadSavedConfig();\n        LOGGER.info")
-s=s.replace('''                            ARENAS.put(id, new DashArena(id));''','''                            DashArena created = new DashArena(id);
+s=s.replace('''                            ARENAS.put(id, new DashArena(id));''','''                            if (ARENAS.containsKey(id)) {
+                                ctx.getSource().method_9226(() -> class_2561.method_43470("Esa arena ya existe; no se ha reiniciado."), false);
+                                return Command.SINGLE_SUCCESS;
+                            }
+                            DashArena created = new DashArena(id);
                             applySavedConfig(created);
                             ARENAS.put(id, created);''')
 # Save after individual settings assignments
