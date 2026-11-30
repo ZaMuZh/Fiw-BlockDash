@@ -33,11 +33,13 @@ for old,new in patterns:
  if old not in s: raise SystemExit("Missing settings assignment: "+old)
  s=s.replace(old,new,1)
 # Save custom pattern changes
-s=s.replace('''                                ctx.getSource().method_9226(() -> class_2561.method_43470("Pared personalizada guardada."), false);''','''                                saveArenaConfig(arena);
+s=s.replace('''                                ctx.getSource().method_9226(() -> class_2561.method_43470("Pared personalizada guardada."), false);''','''                                arena.selectedWallType = -1;
+                                saveArenaConfig(arena);
                                 ctx.getSource().method_9226(() -> class_2561.method_43470("Pared personalizada guardada."), false);''')
 s=s.replace('''                            get(StringArgumentType.getString(ctx, "id")).customWallPattern = null;
                             ctx.getSource()''','''                            DashArena arena = get(StringArgumentType.getString(ctx, "id"));
                             arena.customWallPattern = null;
+                            arena.selectedWallType = -1;
                             saveArenaConfig(arena);
                             ctx.getSource()''')
 # delete config values when deleting
@@ -53,6 +55,7 @@ wallcmd='''                .then(class_2170.method_9247("walltype")
                             .executes(ctx -> {
                                 DashArena arena = get(StringArgumentType.getString(ctx, "id"));
                                 arena.selectedWallType = IntegerArgumentType.getInteger(ctx, "type");
+                                arena.customWallPattern = null;
                                 saveArenaConfig(arena);
                                 ctx.getSource().method_9226(() -> class_2561.method_43470("Tipo de pared fijado: " + arena.selectedWallType), false);
                                 return Command.SINGLE_SUCCESS;
@@ -62,6 +65,7 @@ wallcmd='''                .then(class_2170.method_9247("walltype")
                         .executes(ctx -> {
                             DashArena arena = get(StringArgumentType.getString(ctx, "id"));
                             arena.selectedWallType = -1;
+                            arena.customWallPattern = null;
                             saveArenaConfig(arena);
                             ctx.getSource().method_9226(() -> class_2561.method_43470("Paredes aleatorias activadas."), false);
                             return Command.SINGLE_SUCCESS;
