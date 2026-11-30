@@ -5,7 +5,7 @@ main=list(root.rglob("FiwBlockDash.java")); arenas=list(root.rglob("DashArena.ja
 if len(main)!=1 or len(arenas)!=1: raise SystemExit("Expected main and arena Java files")
 p=main[0]; s=p.read_text()
 # Imports for config persistence
-s=s.replace("import net.fabricmc.api.ModInitializer;","import net.fabricmc.api.ModInitializer;\nimport net.fabricmc.loader.api.FabricLoader;")
+s=s.replace("import net.fabricmc.api.ModInitializer;","import net.fabricmc.api.ModInitializer;\nimport net.fabricmc.loader.api.FabricLoader;\nimport net.minecraft.class_3218;\nimport net.minecraft.class_243;")
 s=s.replace("import java.util.Locale;","import java.util.Locale;\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Properties;")
 # static properties
 marker="    private static final Map<String, DashArena> ARENAS = new ConcurrentHashMap<>();"
@@ -16,7 +16,7 @@ s=s.replace('''                            ARENAS.put(id, new DashArena(id));'''
                                 return Command.SINGLE_SUCCESS;
                             }
                             DashArena created = new DashArena(id);
-                            applySavedConfig(created);
+                            applySavedConfig(created, ctx.getSource().method_9225());
                             ARENAS.put(id, created);''')
 # Save after individual settings assignments
 patterns=[
@@ -79,7 +79,7 @@ helpers='''    private static String cfg(String id, String field) { return "aren
         } catch (IOException ex) { LOGGER.warn("[Fiw BlockDash] No se pudo cargar la configuración persistente", ex); }
     }
 
-    private static void applySavedConfig(DashArena arena) {
+    private static void applySavedConfig(DashArena arena, class_3218 world) {
         String id = arena.id;
         arena.width = savedInt(id, "width", arena.width, 3, 64);
         arena.wallHeight = savedInt(id, "wallHeight", arena.wallHeight, 4, 8);
@@ -92,6 +92,19 @@ helpers='''    private static String cfg(String id, String field) { return "aren
         arena.selectedWallType = savedInt(id, "wallType", arena.selectedWallType, -1, 19);
         String custom = SAVED.getProperty(cfg(id, "customWall"));
         if (custom != null) arena.setCustomWallPattern(custom);
+        restorePosition(arena, world, "start");
+        restorePosition(arena, world, "end");
+    }
+
+    private static void restorePosition(DashArena arena, class_3218 world, String which) {
+        String x = SAVED.getProperty(cfg(arena.id, which + ".x"));
+        String y = SAVED.getProperty(cfg(arena.id, which + ".y"));
+        String z = SAVED.getProperty(cfg(arena.id, which + ".z"));
+        if (x == null || y == null || z == null) return;
+        try {
+            class_243 pos = new class_243(Double.parseDouble(x), Double.parseDouble(y), Double.parseDouble(z));
+            if (which.equals("start")) arena.restoreStart(world, pos); else arena.restoreEnd(world, pos);
+        } catch (NumberFormatException ex) { LOGGER.warn("[Fiw BlockDash] Coordenadas guardadas inválidas para " + arena.id); }
     }
 
     private static int savedInt(String id, String key, int fallback, int min, int max) {
@@ -115,7 +128,17 @@ helpers='''    private static String cfg(String id, String field) { return "aren
         SAVED.setProperty(cfg(id, "push"), Double.toString(arena.pushStrength));
         SAVED.setProperty(cfg(id, "wallType"), Integer.toString(arena.selectedWallType));
         if (arena.customWallPattern == null) SAVED.remove(cfg(id, "customWall")); else SAVED.setProperty(cfg(id, "customWall"), arena.customWallPattern);
+        savePosition(arena, "start", arena.getStartPosition());
+        savePosition(arena, "end", arena.getEndPosition());
         writeSavedConfig();
+    }
+
+    private static void savePosition(DashArena arena, String which, class_243 pos) {
+        String[] axes = {"x", "y", "z"};
+        if (pos == null) { for (String axis : axes) SAVED.remove(cfg(arena.id, which + "." + axis)); return; }
+        SAVED.setProperty(cfg(arena.id, which + ".x"), Double.toString(pos.field_1352));
+        SAVED.setProperty(cfg(arena.id, which + ".y"), Double.toString(pos.field_1351));
+        SAVED.setProperty(cfg(arena.id, which + ".z"), Double.toString(pos.field_1350));
     }
 
     private static void removeArenaConfig(String id) {
@@ -137,6 +160,17 @@ s=s.replace(needle,helpers+needle,1)
 p.write_text(s)
 # Add field + wall selection in arena
 p=arenas[0]; a=p.read_text()
+accessors = """    class_243 getStartPosition() { return start; }
+    class_243 getEndPosition() { return end; }
+    void restoreStart(class_3218 world, class_243 pos) { setStart(world, pos); }
+    void restoreEnd(class_3218 world, class_243 pos) { setEnd(world, pos); }
+
+"""
+if "getStartPosition()" not in a:
+    marker = "    void setStart(class_3218 world, class_243 pos) {"
+    if marker not in a: raise SystemExit("arena start setter marker missing")
+    a = a.replace(marker, accessors + marker, 1)
+
 if "int selectedWallType = -1;" not in a:
  a=a.replace("    String customWallPattern;","    String customWallPattern;\n    int selectedWallType = -1;")
 a=a.replace("int pattern = random.method_43048(20);","int pattern = selectedWallType >= 0 ? selectedWallType : random.method_43048(20);")
