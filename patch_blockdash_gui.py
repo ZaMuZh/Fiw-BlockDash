@@ -54,16 +54,29 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.minecraft.class_310;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.class_304;
 public final class FiwBlockDashClient implements ClientModInitializer {
+ private boolean pending;
  @Override public void onInitializeClient(){
+  class_304 key=KeyBindingHelper.registerKeyBinding(new class_304("key.fiw_blockdash.menu", 299, "category.fiw_blockdash"));
+  ClientTickEvents.END_CLIENT_TICK.register(client->{
+   while(key.method_1436()) pending=true;
+   if(pending && client.field_1755==null && client.field_1724!=null){
+    pending=false;
+    System.out.println("[Fiw BlockDash] Abriendo pantalla en tick cliente");
+    client.method_1507(new BlockDashScreen());
+   }
+  });
   System.out.println("[Fiw BlockDash] CLIENT initializer ejecutado");
   ClientCommandRegistrationCallback.EVENT.register((dispatcher,registryAccess)->{
    System.out.println("[Fiw BlockDash] Registrando comandos cliente /blockdashui y /blockdashmenu");
    dispatcher.register(ClientCommandManager.literal("blockdashui").executes(context->{
-    class_310.method_1551().method_1507(new BlockDashScreen());return 1;
+    pending=true;return 1;
    }));
    dispatcher.register(ClientCommandManager.literal("blockdashmenu").executes(context->{
-    class_310.method_1551().method_1507(new BlockDashScreen());return 1;
+    pending=true;return 1;
    }));
   });
  }
