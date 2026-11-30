@@ -42,7 +42,7 @@ replace_once(
 
 # Replace the old staggered, bypassable 3-block hurdles with one low,
 # full-width concrete hurdle: the player must jump it, not walk around it.
-pattern = r"(?s)    private void addLowJumpWall\\(List<class_8115> blocks, List<class_8115> hazards,.*?\\n    }\\n\\n    private record PlatformTile"
+pattern = r"(?s)    private void addLowJumpWall\(List<class_8115> blocks, List<class_8115> hazards,.*?\n    }\n\n    private record PlatformTile"
 replacement = """    private void addLowJumpWall(List<class_8115> blocks, List<class_8115> hazards,
                                 class_243 base, class_2680 primary, class_2680 accent, class_2680 detail) {
         // Una barra de hormigón de un bloque de alto cruza todo el recorrido:
