@@ -143,7 +143,7 @@ helpers='''    private static String cfg(String id, String field) { return "aren
 
     private static void removeArenaConfig(String id) {
         String prefix = "arena." + normalize(id) + ".";
-        SAVED.stringPropertyNames().removeIf(key -> key.startsWith(prefix));
+        for (String key : SAVED.stringPropertyNames()) if (key.startsWith(prefix)) SAVED.remove(key);
         writeSavedConfig();
     }
 
