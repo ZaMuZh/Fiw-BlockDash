@@ -49,9 +49,39 @@ s=s.replace('''                            ARENAS.remove(id);
                             ctx.getSource()''')
 # Add selected wall commands before custom command
 needle='''                .then(class_2170.method_9247("custom")'''
-wallcmd='''                .then(class_2170.method_9247("walltype")
+wallcmd='''                .then(class_2170.method_9247("spacing")
                     .then(class_2170.method_9244("id", StringArgumentType.word())
-                        .then(class_2170.method_9244("type", IntegerArgumentType.integer(0, 19))
+                        .then(class_2170.method_9244("blocks", DoubleArgumentType.doubleArg(6, 64))
+                            .executes(ctx -> {
+                                DashArena arena = get(StringArgumentType.getString(ctx, "id"));
+                                arena.obstacleSpacing = DoubleArgumentType.getDouble(ctx, "blocks");
+                                saveArenaConfig(arena);
+                                ctx.getSource().method_9226(() -> class_2561.method_43470("Separación: " + arena.obstacleSpacing + " bloques."), false);
+                                return Command.SINGLE_SUCCESS;
+                            }))))
+                .then(class_2170.method_9247("jumpspacing")
+                    .then(class_2170.method_9244("id", StringArgumentType.word())
+                        .then(class_2170.method_9244("blocks", IntegerArgumentType.integer(1, 3))
+                            .executes(ctx -> {
+                                DashArena arena = get(StringArgumentType.getString(ctx, "id"));
+                                arena.jumpSpacing = IntegerArgumentType.getInteger(ctx, "blocks");
+                                saveArenaConfig(arena);
+                                ctx.getSource().method_9226(() -> class_2561.method_43470("Separación de salto: " + arena.jumpSpacing), false);
+                                return Command.SINGLE_SUCCESS;
+                            }))))
+                .then(class_2170.method_9247("acceleration")
+                    .then(class_2170.method_9244("id", StringArgumentType.word())
+                        .then(class_2170.method_9244("enabled", IntegerArgumentType.integer(0, 1))
+                            .executes(ctx -> {
+                                DashArena arena = get(StringArgumentType.getString(ctx, "id"));
+                                arena.accelerate = IntegerArgumentType.getInteger(ctx, "enabled") == 1;
+                                saveArenaConfig(arena);
+                                ctx.getSource().method_9226(() -> class_2561.method_43470("Aceleración: " + arena.accelerate), false);
+                                return Command.SINGLE_SUCCESS;
+                            }))))
+                .then(class_2170.method_9247("walltype")
+                    .then(class_2170.method_9244("id", StringArgumentType.word())
+                        .then(class_2170.method_9244("type", IntegerArgumentType.integer(0, 30))
                             .executes(ctx -> {
                                 DashArena arena = get(StringArgumentType.getString(ctx, "id"));
                                 arena.selectedWallType = IntegerArgumentType.getInteger(ctx, "type");
@@ -67,7 +97,7 @@ wallcmd='''                .then(class_2170.method_9247("walltype")
                             arena.selectedWallType = -1;
                             arena.customWallPattern = null;
                             saveArenaConfig(arena);
-                            ctx.getSource().method_9226(() -> class_2561.method_43470("Paredes aleatorias activadas."), false);
+                            ctx.getSource().method_9226(() -> class_2561.method_43470("Recorrido 1 activado."), false);
                             return Command.SINGLE_SUCCESS;
                         })))
 '''
@@ -93,7 +123,10 @@ helpers='''    private static String cfg(String id, String field) { return "aren
         arena.startSpeed = savedDouble(id, "speed", arena.startSpeed, 0.1, 10.0);
         arena.maxSpeed = savedDouble(id, "maxSpeed", arena.maxSpeed, 0.1, 15.0);
         arena.pushStrength = savedDouble(id, "push", arena.pushStrength, 0.01, 3.0);
-        arena.selectedWallType = savedInt(id, "wallType", arena.selectedWallType, -1, 19);
+        arena.obstacleSpacing = savedDouble(id, "obstacleSpacing", 12, 6, 64);
+        arena.jumpSpacing = savedInt(id, "jumpSpacing", 2, 1, 3);
+        arena.accelerate = Boolean.parseBoolean(SAVED.getProperty(cfg(id, "accelerate"), "true"));
+        arena.selectedWallType = savedInt(id, "wallType", arena.selectedWallType, -1, 30);
         String custom = SAVED.getProperty(cfg(id, "customWall"));
         if (custom != null) arena.setCustomWallPattern(custom);
         restorePosition(arena, world, "start");
@@ -130,6 +163,9 @@ helpers='''    private static String cfg(String id, String field) { return "aren
         SAVED.setProperty(cfg(id, "speed"), Double.toString(arena.startSpeed));
         SAVED.setProperty(cfg(id, "maxSpeed"), Double.toString(arena.maxSpeed));
         SAVED.setProperty(cfg(id, "push"), Double.toString(arena.pushStrength));
+        SAVED.setProperty(cfg(id, "obstacleSpacing"), Double.toString(arena.obstacleSpacing));
+        SAVED.setProperty(cfg(id, "jumpSpacing"), Integer.toString(arena.jumpSpacing));
+        SAVED.setProperty(cfg(id, "accelerate"), Boolean.toString(arena.accelerate));
         SAVED.setProperty(cfg(id, "wallType"), Integer.toString(arena.selectedWallType));
         if (arena.customWallPattern == null) SAVED.remove(cfg(id, "customWall")); else SAVED.setProperty(cfg(id, "customWall"), arena.customWallPattern);
         savePosition(arena, "start", arena.getStartPosition());
