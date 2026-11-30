@@ -84,7 +84,10 @@ jobs:
       - name: Patch stable display walls and jump hurdles
         working-directory: source
         run: python3 ../patch_blockdash_clean.py
-      - name: Add in-game configuration panel\n        working-directory: source\n        run: python3 ../patch_blockdash_gui.py\n      - name: Configure intermediary mappings
+      - name: Add in-game configuration panel
+        working-directory: source
+        run: python3 ../patch_blockdash_gui.py
+      - name: Configure intermediary mappings
         working-directory: source
         run: |
           python3 - <<'PY'
