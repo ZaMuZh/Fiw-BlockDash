@@ -28,7 +28,7 @@ public final class BlockDashScreen extends class_437 {
   add("Anchura +",cx+3,y,102,20,()->{widthValue=Math.min(64,widthValue+1);send("blockdash width "+A+" "+widthValue);});y+=24;
   add("INICIAR",cx-105,y,102,20,"blockdash start "+A);
   add("DETENER",cx+3,y,102,20,"blockdash stop "+A);y+=24;
-  add("Información",cx-105,y,210,20,"blockdash info "+A);y+=24;
+  add("Editor de paredes",cx-105,y,210,20,()->class_310.method_1551().method_1507(new BlockDashWallEditor(this)));y+=24;\n  add("Información",cx-105,y,210,20,"blockdash info "+A);y+=24;
   add("Cerrar",cx-105,y,210,20,this::method_25419);
  }
  private void add(String s,int x,int y,int w,int h,String command){add(s,x,y,w,h,()->send(command));}
@@ -57,6 +57,47 @@ public final class FiwBlockDashClient implements ClientModInitializer {
    dispatcher.register(ClientCommandManager.literal("blockdashui").executes(context->{
     class_310.method_1551().method_1507(new BlockDashScreen());return 1;
    })));
+ }
+}
+''')
+(d / "BlockDashWallEditor.java").write_text(r'''package com.fiw.blockdash;
+import net.minecraft.class_2561;
+import net.minecraft.class_310;
+import net.minecraft.class_332;
+import net.minecraft.class_4185;
+import net.minecraft.class_437;
+public final class BlockDashWallEditor extends class_437 {
+ private final class_437 parent;
+ private final boolean[][] cells;
+ public BlockDashWallEditor(class_437 parent){this(parent,initial());}
+ private BlockDashWallEditor(class_437 parent,boolean[][] cells){super(class_2561.method_43470("Editor de paredes"));this.parent=parent;this.cells=cells;}
+ private static boolean[][] initial(){boolean[][] a=new boolean[5][9];for(int r=0;r<5;r++)for(int c=0;c<9;c++)a[r][c]=!(c>=3&&c<=5&&r<4);return a;}
+ @Override protected void method_25426(){
+  int sx=field_22789/2-81,sy=Math.max(36,field_22790/2-58);
+  for(int r=0;r<5;r++)for(int c=0;c<9;c++){
+   final int rr=r,cc=c;
+   String label=cells[r][c]?"■":"·";
+   method_37063(class_4185.method_46430(class_2561.method_43470(label),b->{
+    boolean[][] copy=copy();copy[rr][cc]=!copy[rr][cc];
+    class_310.method_1551().method_1507(new BlockDashWallEditor(parent,copy));
+   }).method_46434(sx+c*18,sy+r*18,16,16).method_46431());
+  }
+  int y=sy+104;
+  add("Guardar diseño",field_22789/2-104,y,100,20,this::save);
+  add("Aleatorias",field_22789/2+4,y,100,20,()->{send("blockdash customclear main");class_310.method_1551().method_1507(parent);});
+  add("Volver",field_22789/2-104,y+24,208,20,()->class_310.method_1551().method_1507(parent));
+ }
+ private boolean[][] copy(){boolean[][] a=new boolean[5][9];for(int r=0;r<5;r++)System.arraycopy(cells[r],0,a[r],0,9);return a;}
+ private void save(){StringBuilder s=new StringBuilder();for(int r=0;r<5;r++){if(r>0)s.append('/');for(int c=0;c<9;c++)s.append(cells[r][c]?'1':'0');}send("blockdash custom main "+s);class_310.method_1551().method_1507(parent);}
+ private void add(String label,int x,int y,int w,int h,Runnable action){method_37063(class_4185.method_46430(class_2561.method_43470(label),b->action.run()).method_46434(x,y,w,h).method_46431());}
+ private static void send(String command){class_310 c=class_310.method_1551();if(c.method_1562()!=null)c.method_1562().method_45730(command);}
+ @Override public void method_25394(class_332 ctx,int mx,int my,float delta){
+  method_25420(ctx,mx,my,delta);int cx=field_22789/2,top=Math.max(8,field_22790/2-92);
+  ctx.method_25294(cx-118,top,cx+118,Math.min(field_22790-5,top+166),0xD9101020);
+  ctx.method_27534(field_22793,class_2561.method_43470("EDITOR DE PAREDES"),cx,top+7,0xFFB35CFF);
+  ctx.method_27534(field_22793,class_2561.method_43470("Pulsa cada casilla: ■ sólido  · hueco"),cx,top+21,0xFFFFFFFF);
+  ctx.method_27534(field_22793,class_2561.method_43470("9 columnas · 5 filas · concreto de un color"),cx,top+126,0xFFBBBBBB);
+  super.method_25394(ctx,mx,my,delta);
  }
 }
 ''')
