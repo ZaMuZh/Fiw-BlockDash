@@ -52,10 +52,10 @@ public final class BlockDashScreen extends class_437 {
   int cx=field_22789/2;
   ctx.method_25294(0,0,field_22789,field_22790,0x99000000);
   ctx.method_25294(cx-118,top,cx+118,field_22790-top,0xF0101020);
+  super.method_25394(ctx,mx,my,delta);
   ctx.method_27534(field_22793,class_2561.method_43470("FIW BLOCKDASH"),cx,top+7,0xFFB35CFF);
   ctx.method_27534(field_22793,class_2561.method_43470("Arena · Configuración y partidas"),cx,top+19,0xFFFFFFFF);
   ctx.method_27534(field_22793,class_2561.method_43470(status),cx,field_22790-top-13,0xFFBBBBBB);
-  super.method_25394(ctx,mx,my,delta);
  }
 }
 ''')
@@ -128,10 +128,10 @@ public final class BlockDashWallEditor extends class_437 {
  @Override public void method_25394(class_332 ctx,int mx,int my,float delta){
   ctx.method_25294(0,0,field_22789,field_22790,0x99000000);int cx=field_22789/2,top=Math.max(8,field_22790/2-92);
   ctx.method_25294(cx-118,top,cx+118,Math.min(field_22790-5,top+166),0xD9101020);
+  super.method_25394(ctx,mx,my,delta);
   ctx.method_27534(field_22793,class_2561.method_43470("EDITOR DE PAREDES"),cx,top+7,0xFFB35CFF);
   ctx.method_27534(field_22793,class_2561.method_43470(status),cx,top+21,0xFFFFFFFF);
 
-  super.method_25394(ctx,mx,my,delta);
  }
 }
 ''')
@@ -203,11 +203,11 @@ public final class BlockDashAdvancedScreen extends class_437 {
   int cx=field_22789/2;
   ctx.method_25294(0,0,field_22789,field_22790,0x99000000);
   ctx.method_25294(cx-125,top,cx+125,field_22790-top,0xF0101020);
+  super.method_25394(ctx,mx,my,delta);
   ctx.method_27534(field_22793,class_2561.method_43470(geometry?"PAREDES Y ESPACIO":"VELOCIDAD Y TIEMPO"),cx,top+7,0xFFB35CFF);
   ctx.method_27534(field_22793,class_2561.method_43470("Arena: "+parent.arenaId()),cx,top+19,0xFFFFFFFF);
   for(int i=0;i<labels.length;i++)ctx.method_27534(field_22793,class_2561.method_43470(labels[i]),cx-56,top+32+i*step+(rowHeight-8)/2,0xFFFFFFFF);
   ctx.method_27534(field_22793,class_2561.method_43470(status),cx,field_22790-top-13,0xFFBBBBBB);
-  super.method_25394(ctx,mx,my,delta);
  }
 }
 ''')
