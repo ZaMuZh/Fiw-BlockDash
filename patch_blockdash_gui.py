@@ -32,7 +32,7 @@ public final class BlockDashScreen extends class_437 {
   add("Tipo pared −",cx-105,y,102,20,()->{wallType=Math.max(0,wallType-1);send("blockdash walltype "+A+" "+wallType);});
   add("Tipo pared +",cx+3,y,102,20,()->{wallType=Math.min(19,wallType+1);send("blockdash walltype "+A+" "+wallType);});y+=24;
   add("Paredes aleatorias",cx-105,y,210,20,"blockdash wallrandom "+A);y+=24;
-  add("Información",cx-105,y,210,20,"blockdash info "+A);y+=24;
+  add("Más ajustes",cx-105,y,210,20,()->class_310.method_1551().method_1507(new BlockDashAdvancedScreen(this)));y+=24;
   add("Cerrar",cx-105,y,210,20,this::method_25419);
  }
  private void add(String s,int x,int y,int w,int h,String command){add(s,x,y,w,h,()->send(command));}
@@ -100,6 +100,42 @@ public final class BlockDashWallEditor extends class_437 {
   ctx.method_27534(field_22793,class_2561.method_43470("EDITOR DE PAREDES"),cx,top+7,0xFFB35CFF);
   ctx.method_27534(field_22793,class_2561.method_43470("Pulsa cada casilla: ■ sólido  · hueco"),cx,top+21,0xFFFFFFFF);
   ctx.method_27534(field_22793,class_2561.method_43470("9 columnas · 5 filas · concreto de un color"),cx,top+126,0xFFBBBBBB);
+  super.method_25394(ctx,mx,my,delta);
+ }
+}
+''')
+(d / "BlockDashAdvancedScreen.java").write_text(r'''package com.fiw.blockdash;
+import net.minecraft.class_2561;
+import net.minecraft.class_310;
+import net.minecraft.class_332;
+import net.minecraft.class_4185;
+import net.minecraft.class_437;
+public final class BlockDashAdvancedScreen extends class_437 {
+ private final class_437 parent;
+ private double maxSpeed=5.0;
+ private int interval=80,wallHeight=5,gap=3;
+ public BlockDashAdvancedScreen(class_437 parent){super(class_2561.method_43470("Ajustes avanzados"));this.parent=parent;}
+ @Override protected void method_25426(){
+  int cx=field_22789/2,y=Math.max(24,field_22790/2-82);
+  add("Velocidad máxima −",cx-105,y,102,20,()->{maxSpeed=Math.max(.1,maxSpeed-.5);send("blockdash maxspeed main "+maxSpeed);});
+  add("Velocidad máxima +",cx+3,y,102,20,()->{maxSpeed=Math.min(15,maxSpeed+.5);send("blockdash maxspeed main "+maxSpeed);});y+=24;
+  add("Intervalo −10",cx-105,y,102,20,()->{interval=Math.max(10,interval-10);send("blockdash interval main "+interval);});
+  add("Intervalo +10",cx+3,y,102,20,()->{interval=Math.min(400,interval+10);send("blockdash interval main "+interval);});y+=24;
+  add("Altura −",cx-105,y,102,20,()->{wallHeight=Math.max(4,wallHeight-1);send("blockdash wallheight main "+wallHeight);});
+  add("Altura +",cx+3,y,102,20,()->{wallHeight=Math.min(8,wallHeight+1);send("blockdash wallheight main "+wallHeight);});y+=24;
+  add("Hueco −",cx-105,y,102,20,()->{gap=Math.max(1,gap-1);send("blockdash gap main "+gap);});
+  add("Hueco +",cx+3,y,102,20,()->{gap=Math.min(6,gap+1);send("blockdash gap main "+gap);});y+=24;
+  add("Información",cx-105,y,210,20,"blockdash info main");y+=24;
+  add("Volver",cx-105,y,210,20,()->class_310.method_1551().method_1507(parent));
+ }
+ private void add(String label,int x,int y,int w,int h,String command){add(label,x,y,w,h,()->send(command));}
+ private void add(String label,int x,int y,int w,int h,Runnable action){method_37063(class_4185.method_46430(class_2561.method_43470(label),b->action.run()).method_46434(x,y,w,h).method_46431());}
+ private static void send(String command){class_310 c=class_310.method_1551();if(c.method_1562()!=null)c.method_1562().method_45730(command);}
+ @Override public void method_25394(class_332 ctx,int mx,int my,float delta){
+  method_25420(ctx,mx,my,delta);int cx=field_22789/2,top=Math.max(8,field_22790/2-104);
+  ctx.method_25294(cx-118,top,cx+118,Math.min(field_22790-5,top+192),0xD9101020);
+  ctx.method_27534(field_22793,class_2561.method_43470("AJUSTES AVANZADOS"),cx,top+7,0xFFB35CFF);
+  ctx.method_27534(field_22793,class_2561.method_43470("Velocidad, frecuencia y geometría"),cx,top+21,0xFFFFFFFF);
   super.method_25394(ctx,mx,my,delta);
  }
 }
