@@ -90,6 +90,10 @@ method='''    private static final String[][] DESIGNS = {
                 addDesignLayer(blocks, platforms, hazards, layerBase, primary, design[layer]);
             }
         }
+        for (class_8115 voxel : blocks) {
+            voxel.method_5665(class_2561.method_43470("fiw_blockdash_solid"));
+            voxel.method_5880(false);
+        }
         if (!blocks.isEmpty() || !platforms.isEmpty()) walls.add(new Wall(blocks, platforms, hazards, end, world));
     }
 
@@ -205,8 +209,8 @@ s=s[:start_wall]+'''    private static final class Wall {
                     class_243 p = tile.position.method_1019(position.method_1020(initialPosition));
                     if (horizontal(box,p.field_1352,p.field_1350)
                         && Math.abs(player.method_23318() - p.field_1351 - 1) < 0.09) {
-                        player.method_5814(player.method_23317()+delta.field_1352,
-                            player.method_23318(),player.method_23321()+delta.field_1350);
+                        player.method_5762(delta.field_1352, 0, delta.field_1350);
+                        player.field_6037=true;
                         break;
                     }
                 }
@@ -238,12 +242,16 @@ s=s[:start_wall]+'''    private static final class Wall {
                 }
                 if (contact && correction > 0) {
                     double step=correction+0.003;
-                    player.method_5814(player.method_23317()+direction.field_1352*step,
-                        player.method_23318(),player.method_23321()+direction.field_1350*step);
-                    if (alreadyPushed.add(uuid)) {
-                        player.method_5762(direction.field_1352*push,0,direction.field_1350*push);
-                        player.field_6037=true;
-                    }
+                    double carry = Math.abs(lastDelta.field_1352)+Math.abs(lastDelta.field_1350);
+                    double impulse = alreadyPushed.add(uuid) ? Math.max(carry, push) : carry;
+                    player.field_13987.method_14363(player.method_23317()+direction.field_1352*step,
+                        player.method_23318(),player.method_23321()+direction.field_1350*step,
+                        player.method_36454(),player.method_36455());
+                    class_243 velocity = player.method_18798();
+                    double forward = velocity.field_1352*direction.field_1352+velocity.field_1350*direction.field_1350;
+                    double boost=Math.max(0,impulse-forward);
+                    player.method_5762(direction.field_1352*boost,0,direction.field_1350*boost);
+                    player.field_6037=true;
                 } else alreadyPushed.remove(uuid);
             }
         }
@@ -281,8 +289,8 @@ public abstract class EntityCollisionMixin {
         if (entity == null || entity instanceof class_8115) return shapes;
         class_238 area=box.method_18804(movement).method_1014(0.15);
         List<class_265> result=null;
-        for (class_1297 candidate : world.method_8333(entity,area.method_1014(2.0), e ->
-             e instanceof class_8115 && e.method_16914() && e.method_5797()!=null
+        for (class_1297 candidate : world.method_8333(entity,area.method_1014(3.0), e ->
+             e instanceof class_8115 && e.method_5797()!=null
              && e.method_5797().getString().equals("fiw_blockdash_solid"))) {
             double x=candidate.method_23317(),y=candidate.method_23318(),z=candidate.method_23321();
             class_238 cube=new class_238(x,y,z,x+1,y+1,z+1);
@@ -303,4 +311,6 @@ mf.write_text(json.dumps(meta,indent=2))
     "required":True,"package":"com.fiw.blockdash.mixin","compatibilityLevel":"JAVA_21",
     "mixins":["EntityCollisionMixin"],"injectors":{"defaultRequire":1}
 },indent=2))
-print("Added fractional moving voxel collision engine.")
+assert 'voxel.method_5665' in s, "Collision markers missing"
+assert 'player.field_13987.method_14363' in s, "Server movement correction missing"
+print("Added fractional moving voxel collision engine with tracked markers and server correction.")
