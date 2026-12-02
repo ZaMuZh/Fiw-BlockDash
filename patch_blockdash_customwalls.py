@@ -91,7 +91,7 @@ method='''    private static final String[][] DESIGNS = {
             }
         }
         for (class_8115 voxel : blocks) {
-            voxel.method_5665(class_2561.method_43470("fiw_blockdash_solid"));
+            voxel.method_5665(class_2561.method_43470(hazards.contains(voxel) ? "fiw_blockdash_solid_wall" : "fiw_blockdash_solid_pad"));
             voxel.method_5880(false);
         }
         if (!blocks.isEmpty() || !platforms.isEmpty()) walls.add(new Wall(blocks, platforms, hazards, end, world));
@@ -201,27 +201,6 @@ s=s[:start_wall]+'''    private static final class Wall {
 
         void move(class_243 delta, Set<UUID> players, class_3218 world) {
             lastDelta = delta;
-            for (UUID uuid : players) {
-                class_3222 player = world.method_8503().method_3760().method_14602(uuid);
-                if (player == null || player.method_18798().field_1351 > 0.08) continue;
-                class_238 box = player.method_5829();
-                for (PlatformTile tile : platforms) {
-                    class_243 p = tile.position.method_1019(position.method_1020(initialPosition));
-                    if (horizontal(box,p.field_1352,p.field_1350)
-                        && Math.abs(player.method_23318() - p.field_1351 - 1) < 0.09) {
-                        class_243 velocity = player.method_18798();
-                        double length = Math.sqrt(delta.field_1352*delta.field_1352+delta.field_1350*delta.field_1350);
-                        if (length > 1e-8) {
-                            double dx=delta.field_1352/length, dz=delta.field_1350/length;
-                            double forward=velocity.field_1352*dx+velocity.field_1350*dz;
-                            double carry=Math.max(0,length-forward);
-                            player.method_5762(dx*carry,0,dz*carry);
-                            player.field_6037=true;
-                        }
-                        break;
-                    }
-                }
-            }
             position = position.method_1019(delta);
             for (class_8115 block : blocks) {
                 block.method_5814(block.method_23317()+delta.field_1352,
@@ -230,38 +209,29 @@ s=s[:start_wall]+'''    private static final class Wall {
         }
 
         void collide(Set<UUID> players, class_3218 world, class_243 direction, double push) {
-            for (UUID uuid : players) {
-                class_3222 player = world.method_8503().method_3760().method_14602(uuid);
-                if (player == null) continue;
-                class_238 box = player.method_5829();
-                double correction = 0;
-                boolean contact = false;
-                boolean hitWall=false;
-                for (class_8115 block : blocks) {
+            double dx=lastDelta.field_1352,dz=lastDelta.field_1350;
+            double length=Math.sqrt(dx*dx+dz*dz);
+            if(length<1e-8)return;
+            dx/=length; dz/=length;
+            for(UUID uuid:players) {
+                class_3222 player=world.method_8503().method_3760().method_14602(uuid);
+                if(player==null)continue;
+                class_238 box=player.method_5829();
+                double correction=0;
+                for(class_8115 block:hazards) {
                     double x=block.method_23317(),y=block.method_23318(),z=block.method_23321();
-                    if (box.field_1325 <= y+0.001 || box.field_1322 >= y+0.999) continue;
-                    class_238 voxel = new class_238(x,y,z,x+1,y+1,z+1);
-                    if (!box.method_994(voxel)) continue;
-                    contact=true;
-                    hitWall |= hazards.contains(block);
-                    if (direction.field_1352 > 0.5) correction=Math.max(correction,x+1-box.field_1323);
-                    else if (direction.field_1352 < -0.5) correction=Math.max(correction,box.field_1320-x);
-                    else if (direction.field_1350 > 0.5) correction=Math.max(correction,z+1-box.field_1321);
-                    else if (direction.field_1350 < -0.5) correction=Math.max(correction,box.field_1324-z);
+                    if(!box.method_994(new class_238(x,y,z,x+1,y+1,z+1)))continue;
+                    if(dx>0.5) correction=Math.max(correction,x+1-box.field_1323);
+                    else if(dx<-0.5) correction=Math.max(correction,box.field_1320-x);
+                    else if(dz>0.5) correction=Math.max(correction,z+1-box.field_1321);
+                    else if(dz<-0.5) correction=Math.max(correction,box.field_1324-z);
                 }
-                if (contact && correction > 0) {
-                    double step=correction+0.001;
-                    double carry=Math.sqrt(lastDelta.field_1352*lastDelta.field_1352+lastDelta.field_1350*lastDelta.field_1350);
-                    // Move using ordinary entity movement; no teleport acknowledgement loop.
-                    // Preserve vertical and lateral input and never brake a player escaping ahead.
-                    player.method_5784(net.minecraft.class_1313.field_6308,
-                        new class_243(direction.field_1352*step,0,direction.field_1350*step));
-                    class_243 velocity=player.method_18798();
-                    double forward=velocity.field_1352*direction.field_1352+velocity.field_1350*direction.field_1350;
-                    double desired=carry+(hitWall && alreadyPushed.add(uuid)?push:0);
-                    double change=Math.max(0,desired-forward);
-                    if (change>0) {
-                        player.method_5762(direction.field_1352*change,0,direction.field_1350*change);
+                if(correction>0) {
+                    // Resolve only the forward axis, never touch horizontal input or jump velocity.
+                    player.method_5814(player.method_23317()+dx*(correction+0.001),
+                        player.method_23318(),player.method_23321()+dz*(correction+0.001));
+                    if(alreadyPushed.add(uuid)) {
+                        player.method_5762(dx*push,0,dz*push);
                         player.field_6037=true;
                     }
                 } else alreadyPushed.remove(uuid);
@@ -288,24 +258,33 @@ import net.minecraft.class_238;
 import net.minecraft.class_243;
 import net.minecraft.class_265;
 import net.minecraft.class_259;
+import net.minecraft.class_1657;
 import net.minecraft.class_8113.class_8115;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(class_1297.class)
 public abstract class EntityCollisionMixin {
+    private static boolean fiw$solid(class_1297 e) {
+        return e instanceof class_8115 && e.method_5797()!=null
+            && e.method_5797().getString().startsWith("fiw_blockdash_solid");
+    }
+
     @ModifyVariable(method="method_20736", at=@At("HEAD"), argsOnly=true, ordinal=0)
     private static List<class_265> fiw$addMovingVoxels(List<class_265> shapes,
         class_1297 entity, class_243 movement, class_238 box, class_1937 world) {
-        if (entity == null || entity instanceof class_8115) return shapes;
+        if (!(entity instanceof class_1657)) return shapes;
         class_238 area=box.method_18804(movement).method_1014(0.15);
         List<class_265> result=null;
-        for (class_1297 candidate : world.method_8333(entity,area.method_1014(3.0), e ->
-             e instanceof class_8115 && e.method_5797()!=null
-             && e.method_5797().getString().equals("fiw_blockdash_solid"))) {
+        for (class_1297 candidate : world.method_8333(entity,area.method_1014(3.0), EntityCollisionMixin::fiw$solid)) {
             double x=candidate.method_23317(),y=candidate.method_23318(),z=candidate.method_23321();
             class_238 cube=new class_238(x,y,z,x+1,y+1,z+1);
+            // Do not trap a player already overlapping a moving cube. Resolve
+            // that overlap separately, retaining the player's normal input.
+            if (box.method_994(cube)) continue;
             if (!area.method_994(cube)) continue;
             if(result==null) result=new ArrayList<>(shapes);
             result.add(class_259.method_1078(cube));
@@ -324,5 +303,5 @@ mf.write_text(json.dumps(meta,indent=2))
     "mixins":["EntityCollisionMixin"],"injectors":{"defaultRequire":1}
 },indent=2))
 assert 'voxel.method_5665' in s, "Collision markers missing"
-assert 'player.method_5784' in s and 'player.field_13987.method_14363' not in s, "Expected non-teleport wall movement"
+assert 'player.field_13987.method_14363' not in s, "No repeated network teleport corrections"
 print("Added fractional moving voxel collision engine with tracked markers and server correction.")
