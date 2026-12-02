@@ -86,7 +86,7 @@ method='''    private static final String[][] DESIGNS = {
             String[] design = DESIGNS[pattern];
             primary = net.minecraft.class_7923.field_41175.method_10223(net.minecraft.class_2960.method_60655("minecraft", design[0] + "_concrete")).method_9564();
             for (int layer = 1; layer < design.length; layer++) {
-                class_243 layerBase = base.method_1019(travel.method_1021((layer - design.length + 1) * (double)jumpSpacing));
+                class_243 layerBase = base.method_1019(travel.method_1021((layer - design.length + 1) * (double)Math.max(2,jumpSpacing)));
                 addDesignLayer(blocks, platforms, hazards, layerBase, primary, design[layer]);
             }
         }
@@ -165,7 +165,7 @@ s=s.replace("display.method_5875(true);", """display.method_5875(true);
 # tracked data. Use a tracked custom name as the marker, hidden in-world.
 s=s.replace('display.method_5780("fiw_blockdash_solid");', '''display.method_5665(class_2561.method_43470("fiw_blockdash_solid"));
         display.method_5880(false);''')
-s=s.replace("display.method_52526(2);", "display.method_52526(3);")
+s=s.replace("display.method_52526(2);", "display.method_52526(1);")
 # Full-bright block display NBT.
 s=s.replace("display.method_5651(displayData);", """class_2487 light = new class_2487();
         light.method_10569("block", 15);
@@ -209,8 +209,15 @@ s=s[:start_wall]+'''    private static final class Wall {
                     class_243 p = tile.position.method_1019(position.method_1020(initialPosition));
                     if (horizontal(box,p.field_1352,p.field_1350)
                         && Math.abs(player.method_23318() - p.field_1351 - 1) < 0.09) {
-                        player.method_5762(delta.field_1352, 0, delta.field_1350);
-                        player.field_6037=true;
+                        class_243 velocity = player.method_18798();
+                        double length = Math.sqrt(delta.field_1352*delta.field_1352+delta.field_1350*delta.field_1350);
+                        if (length > 1e-8) {
+                            double dx=delta.field_1352/length, dz=delta.field_1350/length;
+                            double forward=velocity.field_1352*dx+velocity.field_1350*dz;
+                            double carry=Math.max(0,length-forward);
+                            player.method_5762(dx*carry,0,dz*carry);
+                            player.field_6037=true;
+                        }
                         break;
                     }
                 }
@@ -229,28 +236,32 @@ s=s[:start_wall]+'''    private static final class Wall {
                 class_238 box = player.method_5829();
                 double correction = 0;
                 boolean contact = false;
-                for (class_8115 block : hazards) {
+                boolean hitWall=false;
+                for (class_8115 block : blocks) {
                     double x=block.method_23317(),y=block.method_23318(),z=block.method_23321();
                     if (box.field_1325 <= y+0.001 || box.field_1322 >= y+0.999) continue;
                     class_238 voxel = new class_238(x,y,z,x+1,y+1,z+1);
                     if (!box.method_994(voxel)) continue;
                     contact=true;
+                    hitWall |= hazards.contains(block);
                     if (direction.field_1352 > 0.5) correction=Math.max(correction,x+1-box.field_1323);
                     else if (direction.field_1352 < -0.5) correction=Math.max(correction,box.field_1320-x);
                     else if (direction.field_1350 > 0.5) correction=Math.max(correction,z+1-box.field_1321);
                     else if (direction.field_1350 < -0.5) correction=Math.max(correction,box.field_1324-z);
                 }
                 if (contact && correction > 0) {
-                    double step=correction+0.003;
-                    double carry = Math.abs(lastDelta.field_1352)+Math.abs(lastDelta.field_1350);
-                    double impulse = alreadyPushed.add(uuid) ? Math.max(carry, push) : carry;
+                    double step=correction+0.001;
+                    double carry=Math.sqrt(lastDelta.field_1352*lastDelta.field_1352+lastDelta.field_1350*lastDelta.field_1350);
+                    // Resolve penetration to the actual face. Never add push to the positional correction.
                     player.field_13987.method_14363(player.method_23317()+direction.field_1352*step,
                         player.method_23318(),player.method_23321()+direction.field_1350*step,
                         player.method_36454(),player.method_36455());
-                    class_243 velocity = player.method_18798();
-                    double forward = velocity.field_1352*direction.field_1352+velocity.field_1350*direction.field_1350;
-                    double boost=Math.max(0,impulse-forward);
-                    player.method_5762(direction.field_1352*boost,0,direction.field_1350*boost);
+                    class_243 velocity=player.method_18798();
+                    double forward=velocity.field_1352*direction.field_1352+velocity.field_1350*direction.field_1350;
+                    // Bound first contact impulse to a small increment over wall velocity.
+                    double desired=carry+(hitWall && alreadyPushed.add(uuid)?Math.min(push,0.04):0);
+                    double change=desired-forward;
+                    player.method_5762(direction.field_1352*change,0,direction.field_1350*change);
                     player.field_6037=true;
                 } else alreadyPushed.remove(uuid);
             }
