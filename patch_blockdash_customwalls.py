@@ -252,17 +252,18 @@ s=s[:start_wall]+'''    private static final class Wall {
                 if (contact && correction > 0) {
                     double step=correction+0.001;
                     double carry=Math.sqrt(lastDelta.field_1352*lastDelta.field_1352+lastDelta.field_1350*lastDelta.field_1350);
-                    // Resolve penetration to the actual face. Never add push to the positional correction.
-                    player.field_13987.method_14363(player.method_23317()+direction.field_1352*step,
-                        player.method_23318(),player.method_23321()+direction.field_1350*step,
-                        player.method_36454(),player.method_36455());
+                    // Move using ordinary entity movement; no teleport acknowledgement loop.
+                    // Preserve vertical and lateral input and never brake a player escaping ahead.
+                    player.method_5784(net.minecraft.class_1313.field_6308,
+                        new class_243(direction.field_1352*step,0,direction.field_1350*step));
                     class_243 velocity=player.method_18798();
                     double forward=velocity.field_1352*direction.field_1352+velocity.field_1350*direction.field_1350;
-                    // Bound first contact impulse to a small increment over wall velocity.
-                    double desired=carry+(hitWall && alreadyPushed.add(uuid)?Math.min(push,0.04):0);
-                    double change=desired-forward;
-                    player.method_5762(direction.field_1352*change,0,direction.field_1350*change);
-                    player.field_6037=true;
+                    double desired=carry+(hitWall && alreadyPushed.add(uuid)?push:0);
+                    double change=Math.max(0,desired-forward);
+                    if (change>0) {
+                        player.method_5762(direction.field_1352*change,0,direction.field_1350*change);
+                        player.field_6037=true;
+                    }
                 } else alreadyPushed.remove(uuid);
             }
         }
@@ -323,5 +324,5 @@ mf.write_text(json.dumps(meta,indent=2))
     "mixins":["EntityCollisionMixin"],"injectors":{"defaultRequire":1}
 },indent=2))
 assert 'voxel.method_5665' in s, "Collision markers missing"
-assert 'player.field_13987.method_14363' in s, "Server movement correction missing"
+assert 'player.method_5784' in s and 'player.field_13987.method_14363' not in s, "Expected non-teleport wall movement"
 print("Added fractional moving voxel collision engine with tracked markers and server correction.")
