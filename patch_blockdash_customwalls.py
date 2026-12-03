@@ -311,11 +311,13 @@ import net.minecraft.class_8113.class_8115;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(class_1297.class)
 public abstract class EntityCollisionMixin {
+    @Unique
     private static boolean fiw$solid(class_1297 e) {
         return e instanceof class_8115 && e.method_5797()!=null
             && e.method_5797().getString().startsWith("fiw_blockdash_solid");
@@ -327,7 +329,7 @@ public abstract class EntityCollisionMixin {
         if (!(entity instanceof class_1657)) return shapes;
         class_238 area=box.method_18804(movement).method_1014(0.15);
         List<class_265> result=null;
-        for (class_1297 candidate : world.method_8333(entity,area.method_1014(3.0), EntityCollisionMixin::fiw$solid)) {
+        for (class_1297 candidate : world.method_8333(entity,area.method_1014(3.0), e -> e instanceof class_8115 && e.method_5797()!=null && e.method_5797().getString().startsWith("fiw_blockdash_solid"))) {
             double x=candidate.method_23317(),y=candidate.method_23318(),z=candidate.method_23321();
             class_238 cube=new class_238(x,y,z,x+1,y+1,z+1);
             if (!area.method_994(cube)) continue;
@@ -338,6 +340,28 @@ public abstract class EntityCollisionMixin {
     }
 }
 """)
+(mixin_dir / "DisplayBoundsMixin.java").write_text(r"""package com.fiw.blockdash.mixin;
+import net.minecraft.class_1297;
+import net.minecraft.class_238;
+import net.minecraft.class_8113.class_8115;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(class_1297.class)
+public abstract class DisplayBoundsMixin {
+    @Inject(method="method_5829", at=@At("RETURN"), cancellable=true)
+    private void fiw$bounds(CallbackInfoReturnable<class_238> cir) {
+        class_1297 e=(class_1297)(Object)this;
+        if(e instanceof class_8115 && e.method_5797()!=null
+            && e.method_5797().getString().startsWith("fiw_blockdash_solid")) {
+            double x=e.method_23317(),y=e.method_23318(),z=e.method_23321();
+            cir.setReturnValue(new class_238(x,y,z,x+1,y+1,z+1));
+        }
+    }
+}
+""")
 import json
 mf=list(root.rglob("fabric.mod.json"))[0]
 meta=json.loads(mf.read_text())
@@ -345,7 +369,7 @@ meta["mixins"]=["fiw_blockdash.mixins.json"]
 mf.write_text(json.dumps(meta,indent=2))
 (mf.parent / "fiw_blockdash.mixins.json").write_text(json.dumps({
     "required":True,"package":"com.fiw.blockdash.mixin","compatibilityLevel":"JAVA_21",
-    "mixins":["EntityCollisionMixin"],"injectors":{"defaultRequire":1}
+    "mixins":["EntityCollisionMixin","DisplayBoundsMixin"],"injectors":{"defaultRequire":1}
 },indent=2))
 assert 'voxel.method_5665' in s, "Collision markers missing"
 assert 'player.field_13987.method_14363' not in s, "No repeated network teleport corrections"
