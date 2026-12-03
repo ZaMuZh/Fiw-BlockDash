@@ -195,41 +195,89 @@ s=s[:start_wall]+'''    private static final class Wall {
         }
 
         private boolean horizontal(class_238 box, double x, double z) {
-            return box.field_1320 > x+0.001 && box.field_1323 < x+0.999
-                && box.field_1324 > z+0.001 && box.field_1321 < z+0.999;
+            return box.field_1320 > x+0.00001 && box.field_1323 < x+0.99999
+                && box.field_1324 > z+0.00001 && box.field_1321 < z+0.99999;
         }
 
         void move(class_243 delta, Set<UUID> players, class_3218 world) {
             lastDelta = delta;
-            position = position.method_1019(delta);
-            for (class_8115 block : blocks) {
+            double length = Math.sqrt(delta.field_1352*delta.field_1352+delta.field_1350*delta.field_1350);
+            if(length<1e-9)return;
+            double dx=delta.field_1352/length, dz=delta.field_1350/length;
+            for(UUID uuid:players) {
+                class_3222 player=world.method_8503().method_3760().method_14602(uuid);
+                if(player==null)continue;
+                class_238 box=player.method_5829();
+                double carry=0;
+                for(class_8115 block:blocks) {
+                    double x=block.method_23317(),y=block.method_23318(),z=block.method_23321();
+                    if(Math.abs(box.field_1322-y-1)<0.035 && horizontal(box,x,z)
+                       && player.method_18798().field_1351<=0.01) {
+                        carry=Math.max(carry,length);
+                    }
+                    if(box.field_1325<=y+0.00001 || box.field_1322>=y+0.99999)continue;
+                    // Sweep the actual leading face across this tick; only push players in front of it.
+                    double gap;
+                    if(dx>0.5) {
+                        if(box.field_1324<=z || box.field_1321>=z+1)continue;
+                        gap=box.field_1323-(x+1);
+                    } else if(dx<-0.5) {
+                        if(box.field_1324<=z || box.field_1321>=z+1)continue;
+                        gap=x-box.field_1320;
+                    } else if(dz>0.5) {
+                        if(box.field_1320<=x || box.field_1323>=x+1)continue;
+                        gap=box.field_1321-(z+1);
+                    } else {
+                        if(box.field_1320<=x || box.field_1323>=x+1)continue;
+                        gap=z-box.field_1324;
+                    }
+                    if(gap>=-0.25 && gap<length)
+                        carry=Math.max(carry,length-gap+0.0001);
+                }
+                if(carry>0) {
+                    // Vanilla piston displacement is additive to walking/jumping.
+                    player.method_5784(net.minecraft.class_1313.field_6308,new class_243(dx*carry,0,dz*carry));
+                }
+            }
+            position=position.method_1019(delta);
+            for(class_8115 block:blocks) {
                 block.method_5814(block.method_23317()+delta.field_1352,
                     block.method_23318(),block.method_23321()+delta.field_1350);
             }
         }
 
         void collide(Set<UUID> players, class_3218 world, class_243 direction, double push) {
+            // Physical sweep occurs before the obstacle moves. Only apply a
+            // bounded first-contact impulse; never overwrite movement inputs.
             double dx=lastDelta.field_1352,dz=lastDelta.field_1350;
             double length=Math.sqrt(dx*dx+dz*dz);
-            if(length<1e-8)return;
+            if(length<1e-9)return;
             dx/=length; dz/=length;
             for(UUID uuid:players) {
                 class_3222 player=world.method_8503().method_3760().method_14602(uuid);
                 if(player==null)continue;
                 class_238 box=player.method_5829();
-                double correction=0;
+                boolean hit=false;
                 for(class_8115 block:hazards) {
                     double x=block.method_23317(),y=block.method_23318(),z=block.method_23321();
-                    if(!box.method_994(new class_238(x,y,z,x+1,y+1,z+1)))continue;
-                    if(dx>0.5) correction=Math.max(correction,x+1-box.field_1323);
-                    else if(dx<-0.5) correction=Math.max(correction,box.field_1320-x);
-                    else if(dz>0.5) correction=Math.max(correction,z+1-box.field_1321);
-                    else if(dz<-0.5) correction=Math.max(correction,box.field_1324-z);
+                    if(box.field_1325<=y+0.00001 || box.field_1322>=y+0.99999)continue;
+                    double gap;
+                    if(dx>0.5) {
+                        if(box.field_1324<=z || box.field_1321>=z+1)continue;
+                        gap=box.field_1323-x-1;
+                    } else if(dx<-0.5) {
+                        if(box.field_1324<=z || box.field_1321>=z+1)continue;
+                        gap=x-box.field_1320;
+                    } else if(dz>0.5) {
+                        if(box.field_1320<=x || box.field_1323>=x+1)continue;
+                        gap=box.field_1321-z-1;
+                    } else {
+                        if(box.field_1320<=x || box.field_1323>=x+1)continue;
+                        gap=z-box.field_1324;
+                    }
+                    if(gap>=-0.001 && gap<=0.002){hit=true;break;}
                 }
-                if(correction>0) {
-                    // Resolve only the forward axis, never touch horizontal input or jump velocity.
-                    player.method_5814(player.method_23317()+dx*(correction+0.001),
-                        player.method_23318(),player.method_23321()+dz*(correction+0.001));
+                if(hit) {
                     if(alreadyPushed.add(uuid)) {
                         player.method_5762(dx*push,0,dz*push);
                         player.field_6037=true;
@@ -282,9 +330,6 @@ public abstract class EntityCollisionMixin {
         for (class_1297 candidate : world.method_8333(entity,area.method_1014(3.0), EntityCollisionMixin::fiw$solid)) {
             double x=candidate.method_23317(),y=candidate.method_23318(),z=candidate.method_23321();
             class_238 cube=new class_238(x,y,z,x+1,y+1,z+1);
-            // Do not trap a player already overlapping a moving cube. Resolve
-            // that overlap separately, retaining the player's normal input.
-            if (box.method_994(cube)) continue;
             if (!area.method_994(cube)) continue;
             if(result==null) result=new ArrayList<>(shapes);
             result.add(class_259.method_1078(cube));
@@ -304,4 +349,5 @@ mf.write_text(json.dumps(meta,indent=2))
 },indent=2))
 assert 'voxel.method_5665' in s, "Collision markers missing"
 assert 'player.field_13987.method_14363' not in s, "No repeated network teleport corrections"
+assert 'gap>=-0.25' in s, "Missing swept movement"
 print("Added fractional moving voxel collision engine with tracked markers and server correction.")
