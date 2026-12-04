@@ -171,6 +171,9 @@ s=s.replace("display.method_5651(displayData);", """class_2487 light = new class
         light.method_10569("block", 15);
         light.method_10569("sky", 15);
         displayData.method_10566("brightness", light);
+        displayData.method_10548("width", 1.0f);
+        displayData.method_10548("height", 1.0f);
+        displayData.method_10569("teleport_duration", 1);
         display.method_5651(displayData);""")
 # The base source removes obstacles when their back plane passes the start.
 # Preserve a tail past the edge so a player can actually be pushed off.
@@ -328,15 +331,13 @@ public abstract class EntityCollisionMixin {
         class_1297 entity, class_243 movement, class_238 box, class_1937 world) {
         if (!(entity instanceof class_1657)) return shapes;
         class_238 area=box.method_18804(movement).method_1014(0.15);
-        List<class_265> result=null;
-        for (class_1297 candidate : world.method_8333(entity,area.method_1014(3.0), e -> e instanceof class_8115 && e.method_5797()!=null && e.method_5797().getString().startsWith("fiw_blockdash_solid"))) {
+        List<class_265> result=new ArrayList<>(shapes);
+        for (class_1297 candidate : world.method_8333(entity,area.method_1014(4.0), e -> e instanceof class_8115 && e.method_5797()!=null && e.method_5797().getString().startsWith("fiw_blockdash_solid"))) {
             double x=candidate.method_23317(),y=candidate.method_23318(),z=candidate.method_23321();
             class_238 cube=new class_238(x,y,z,x+1,y+1,z+1);
-            if (!area.method_994(cube)) continue;
-            if(result==null) result=new ArrayList<>(shapes);
-            result.add(class_259.method_1078(cube));
+            if(area.method_994(cube)) result.add(class_259.method_1078(cube));
         }
-        return result==null?shapes:result;
+        return result;
     }
 }
 """)
