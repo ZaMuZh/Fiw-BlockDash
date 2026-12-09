@@ -30,7 +30,7 @@ final class DesignedCourse {
         {"W","1110011100","1110011100","1110011100","1110011100"}
     };
     static int slot(int index){return Math.floorMod(index,DESIGNS.length);}
-    static int stage(int index){return slot(index)/5+1;}
+    static int stage(int index){return Math.min(5,Math.max(0,index)/5+1);}
     static int lap(int index){return index/DESIGNS.length+1;}
     static boolean parkour(int index){return DESIGNS[slot(index)][0].equals("K");}
     static double speed(int index,double low,double high,boolean accelerate){

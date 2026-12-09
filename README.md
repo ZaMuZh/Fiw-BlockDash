@@ -29,3 +29,5 @@ Client-side support carry follows the last supporting display's actual horizonta
 
 ## 3.5.0 — Recorrido 1 personalizado
 25 user-approved obstacles (19 walls, 6 parkours), 10-wide, #10 reversed, deterministic repeating laps until duration expires. Five stages per lap, default 3/3.3/3.7/4/4.5 b/s; each obstacle keeps its speed through its lifetime. Catch-up protection at stage transitions. `/blockdash testcourse main` selects course and sets width, height, speed and spacing defaults without changing duration, positions or push. `/blockdash duration main 60` or `600`, `/blockdash parkourspacing main 12`, `/blockdash start main`. Other routes and individual test designs retained. Win on timer if still inside. Actual client gameplay still needs testing.
+
+3.5.1: difficulty increases only in the first lap. Obstacle 21 and every obstacle thereafter retain configured maximum speed, including every later lap. With acceleration disabled, all waves travel at configured initial speed. Lap counter and obstacle numbering still repeat independently of difficulty.

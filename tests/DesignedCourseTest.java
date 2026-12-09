@@ -21,8 +21,12 @@ public final class DesignedCourseTest {
             if(DesignedCourse.stage(i)!=i/5+1||DesignedCourse.lap(i+25)!=2)throw new AssertionError("stage/lap");
         }
         if(parks!=6)throw new AssertionError("parkour count");
+        for(int i=25;i<1000;i++){
+            if(DesignedCourse.stage(i)!=5||DesignedCourse.speed(i,3,4.5,true)!=4.5)throw new AssertionError("speed must remain capped across laps");
+            if(DesignedCourse.speed(i,3,4.5,false)!=3)throw new AssertionError("acceleration disabled");
+        }
         double[] expected={3,3.3,3.7,4,4.5};
-        for(int i=0;i<50;i++)if(Math.abs(DesignedCourse.speed(i,3,4.5,true)-expected[(i%25)/5])>1e-8)throw new AssertionError("speed");
+        for(int i=0;i<50;i++)if(Math.abs(DesignedCourse.speed(i,3,4.5,true)-expected[Math.min(4,i/5)])>1e-8)throw new AssertionError("speed");
         for(double prev:new double[]{.5,3,3.7,4.5,8})for(double next:new double[]{.5,3,3.7,4.5,8}){
             double safe=DesignedCourse.safeGap(12,prev,next,128);
             double remain=Math.max(0,(131-safe)/prev);

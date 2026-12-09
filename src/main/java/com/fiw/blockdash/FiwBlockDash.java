@@ -266,8 +266,8 @@ public final class FiwBlockDash implements ModInitializer {
                 }
                 if(ready){
                     if(!spawn()){tell("Pista descargada u obstáculo incompleto. Partida detenida.");stop(false);return;}
-                    if(designed()&&index%5==0){
-                        String announcement="VUELTA "+DesignedCourse.lap(index)+" · NIVEL "+DesignedCourse.stage(index)+" / 5";
+                    if(designed()&&(index<25&&index%5==0||index%25==0)){
+                        String announcement="VUELTA "+DesignedCourse.lap(index)+" · NIVEL "+DesignedCourse.stage(index)+" / 5"+(index>=25?" · VELOCIDAD MÁXIMA":"");
                         for(ServerPlayerEntity p:ps)p.sendMessage(Text.literal(announcement),false);
                     }
                     sinceSpawn=0;sinceTicks=0;index++;
