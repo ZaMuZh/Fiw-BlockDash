@@ -34,6 +34,6 @@ jobs:
           python3 tests/server_smoke.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Fiw-BlockDash-3.2.1
-          path: build/libs/Fiw-BlockDash-3.2.1.jar
+          name: Fiw-BlockDash-3.3.0
+          path: build/libs/Fiw-BlockDash-3.3.0.jar
           if-no-files-found: error

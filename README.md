@@ -1,4 +1,4 @@
-# Fiw BlockDash 3.2.1 — reconstrucción
+# Fiw BlockDash 3.3.0 — reconstrucción
 
 Fabric Minecraft 1.21.1, Java 21 y Fabric API. Compatible con servidor dedicado y servidor integrado. Con mixin de colisión de movimiento, sin dependencia de Cobblemon. Esta rama conserva intacto el historial anterior en main.
 
@@ -19,6 +19,8 @@ El workflow prueba la geometría y compila el JAR; no sustituye una prueba real 
 
 `/blockdash selftest`: prueba de colisión nativa, salto y hueco libre con una entidad temporal en aire. La prueba automática de arranque no sustituye una sesión multijugador.
 
-3.2.1: walltypes 12–14 are moving solid parkour groups with no knockback; 15 is a jump-through opening. Landing, walking and takeoff use native collision; top contacts are not classified as lateral hits. No static parkour pauses in normal routes. `/blockdash parkour main 0` replaces mobile parkour with a low hurdle. `/blockdash walltype main 12` isolates mobile parkour; `/blockdash walltype main 6` isolates jump bars; `/blockdash wallrandom main` restores the route.
+3.3.0: walltypes 12–14 are moving solid parkour groups with no knockback; 15 is a jump-through opening. Landing, walking and takeoff use native collision; top contacts are not classified as lateral hits. No static parkour pauses in normal routes. `/blockdash parkour main 0` replaces mobile parkour with a low hurdle. `/blockdash walltype main 12` isolates mobile parkour; `/blockdash walltype main 6` isolates jump bars; `/blockdash wallrandom main` restores the route.
 
 Client-side support carry follows the last supporting display's actual horizontal translation, once per tick, with no velocity boost and no second server-side carry. It is released immediately on jump. Requires client and server on the same version; real multiplayer latency and rider feel still require a human playtest.
+
+3.3.0: removed the client carry mixin and horizontal correction for parkour platforms; no automatic horizontal movement when standing on a platform. Native collision still supports landing. Broader 3-deep, 3–5-wide platforms, timed double hurdle (16), raised doorway with solid non-pushing sill (15). Four fixed routes. `/blockdash testcourse main` loads a 150-second progressive test profile (3.0–4.5 b/s, parkour enabled) while preserving positions, width, height and push. `/blockdash start main` starts it. Test server exercises native collision and a translated platform without lateral displacement. Actual gameplay with a connected client remains to be tested.

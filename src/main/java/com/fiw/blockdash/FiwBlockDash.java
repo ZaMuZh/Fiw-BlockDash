@@ -61,7 +61,7 @@ public final class FiwBlockDash implements ModInitializer {
     @Override public void onInitialize(){
         CommandRegistrationCallback.EVENT.register((dispatcher,registryAccess,environment)->{
             var root=literal("blockdash").requires(s->s.hasPermissionLevel(2));
-            root.executes(c->{say(c,"/blockdash create <id> | setstart <id> | setend <id> | start <id> | stop <id> | info <id> | route <id> <1-3>");return 1;});
+            root.executes(c->{say(c,"/blockdash create <id> | setstart <id> | setend <id> | start <id> | stop <id> | info <id> | route <id> <1-4>");return 1;});
             root.then(literal("selftest").executes(c->{selfTest(c);return 1;}));
             root.then(literal("list").executes(c->{say(c,"Arenas: "+String.join(", ",ARENAS.keySet()));return 1;}));
             root.then(literal("create").then(argument("id",StringArgumentType.word()).executes(c->{
@@ -90,8 +90,8 @@ public final class FiwBlockDash implements ModInitializer {
             root.then(intCmd("gap",2,31,(a,n)->a.gap=Math.min(n,a.width-1)));
             root.then(intCmd("duration",10,3600,(a,n)->a.seconds=n));
             root.then(intCmd("interval",10,400,(a,n)->a.interval=n));
-            root.then(intCmd("route",1,3,(a,n)->{a.route=n;a.wallType=-1;a.custom=null;}));
-            root.then(intCmd("walltype",0,15,(a,n)->{a.wallType=n;a.custom=null;}));
+            root.then(intCmd("route",1,4,(a,n)->{a.route=n;a.wallType=-1;a.custom=null;}));
+            root.then(intCmd("walltype",0,16,(a,n)->{a.wallType=n;a.custom=null;}));
             root.then(intCmd("acceleration",0,1,(a,n)->a.accelerate=n==1));
             root.then(intCmd("parkour",0,1,(a,n)->a.parkour=n==1));
             root.then(intCmd("jumpspacing",1,3,(a,n)->a.jumpGap=n));
@@ -99,6 +99,12 @@ public final class FiwBlockDash implements ModInitializer {
             root.then(doubleCmd("maxspeed",0.5,8,(a,n)->{a.maxSpeed=n;a.speed=Math.min(a.speed,n);}));
             root.then(doubleCmd("push",0.01,2.0,(a,n)->a.push=n));
             root.then(doubleCmd("spacing",6,80,(a,n)->a.spacing=n));
+            root.then(cmd("testcourse",(c,a)->{
+                editable(a);a.route=4;a.wallType=-1;a.custom=null;a.parkour=true;
+                a.speed=3.0;a.maxSpeed=4.5;a.accelerate=true;a.seconds=150;
+                a.spacing=10;a.interval=20;a.gap=Math.min(3,a.width-1);a.jumpGap=1;
+                save();say(c,"Circuito de prueba cargado (150 s, 3-4.5 b/s). Empuje, posiciones y ancho conservados.");
+            }));
             root.then(cmd("wallrandom",(c,a)->{editable(a);a.wallType=-1;a.custom=null;save();say(c,"Recorrido fijo "+a.route+" activado.");}));
             root.then(cmd("customclear",(c,a)->{editable(a);a.custom=null;a.wallType=-1;save();say(c,"Diseño personalizado retirado.");}));
             root.then(literal("custom").then(argument("id",StringArgumentType.word()).then(argument("pattern",StringArgumentType.greedyString()).executes(c->{
@@ -256,7 +262,7 @@ public final class FiwBlockDash implements ModInitializer {
         }
         int nextType(){
             int t=wallType>=0?wallType:Course.design(route,index);
-            return !parkour&&t>=12?6:t;
+            return !parkour&&t>=12&&t<=14?6:t;
         }
         int nextSpan(){return custom==null?Course.span(nextType(),jumpGap):0;}
         boolean spawn(){
@@ -353,10 +359,13 @@ public final class FiwBlockDash implements ModInitializer {
                     // movement resolver supports the feet; recover shallow penetration
                     // only if the player actually came down onto the top face.
                     if(WallCollision.topContact(prior,current,oldBox,b,relative)){
-                        if(WallCollision.horizontalOverlap(current,b)&&current.minY<b.maxY)
+                        if(WallCollision.horizontalOverlap(current,b)&&current.minY<b.maxY&&current.minY>=b.maxY-0.20)
                             landingY=Math.max(landingY,b.maxY);
                         continue;
                     }
+                    // Solid non-pushing platforms use native walking collision only.
+                    // A moving platform never displaces a player horizontally or sends knockback.
+                    if(!tile.push)continue;
                     if(!b.intersects(current)&&!WallCollision.swept(prior,oldBox,relative))continue;
                     boolean front=priorAlong>=old+tile.depth;
                     // Preserve the working v3.1 push for normal wall sides.
@@ -436,7 +445,12 @@ public final class FiwBlockDash implements ModInitializer {
             display.setCustomName(Text.literal(WallCollision.PLATFORM));
             Vec3d platform=Entity.adjustMovementForCollisions(probe,new Vec3d(0,-1,0),feetAbove,world,List.of());
             if(Math.abs(platform.y+0.6)>0.025)throw error("SELFTEST: platform is not solid");
-            say(c,"BLOCKDASH_SELFTEST_PASS solid collision, jump clearance, free opening, landing, top walking, takeoff, top/side separation, solid parkour");
+            Vec3d still=Entity.adjustMovementForCollisions(probe,new Vec3d(0,-0.08,0),standing,world,List.of());
+            if(Math.abs(still.x)>0.001||Math.abs(still.z)>0.001||Math.abs(still.y)>0.025)throw error("SELFTEST: platform applies lateral motion");
+            display.setPosition(pos.x+0.2,pos.y,pos.z);
+            Vec3d moved=Entity.adjustMovementForCollisions(probe,new Vec3d(0,-0.08,0),standing,world,List.of());
+            if(Math.abs(moved.x)>0.001||Math.abs(moved.z)>0.001||Math.abs(moved.y)>0.025)throw error("SELFTEST: moving support dragged player");
+            say(c,"BLOCKDASH_SELFTEST_PASS solid walls, jumping, landing, walking, takeoff, non-dragging moving parkour");
         }finally{display.discard();probe.discard();}
     }
     static void importLegacy(Arena a){
@@ -462,7 +476,7 @@ public final class FiwBlockDash implements ModInitializer {
         a.seconds=number(a,p,"duration",a.seconds,10,3600);a.interval=number(a,p,"interval",a.interval,10,400);
         a.speed=decimal(a,p,"speed",a.speed,0.5,8);a.maxSpeed=decimal(a,p,"maxSpeed",a.maxSpeed,a.speed,8);
         a.push=decimal(a,p,"push",a.push,0.01,2);a.spacing=decimal(a,p,"obstacleSpacing",a.spacing,6,80);
-        a.route=number(a,p,"route",a.route,1,3);a.wallType=number(a,p,"wallType",-1,-1,15);a.jumpGap=number(a,p,"jumpSpacing",2,1,3);
+        a.route=number(a,p,"route",a.route,1,4);a.wallType=number(a,p,"wallType",-1,-1,16);a.jumpGap=number(a,p,"jumpSpacing",2,1,3);
         a.accelerate=Boolean.parseBoolean(val(a,p,"accelerate","true"));a.parkour=Boolean.parseBoolean(val(a,p,"parkour","true"));
         a.custom=val(a,p,"customWall",null);if(parseCustom(a.custom,a.width)==null)a.custom=null;
         a.start=readPos(a,p,"start");a.end=readPos(a,p,"end");

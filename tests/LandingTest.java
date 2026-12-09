@@ -18,6 +18,17 @@ public final class LandingTest{
             for(var c:cells)if(c.push()||c.lane()<1||c.lane()>=w-1||c.depth()>Course.span(t,gap))throw new AssertionError("parkour geometry");
             int max=cells.stream().mapToInt(Course.Cell::y).max().orElseThrow();
             if(max>1)throw new AssertionError("too tall");
+            int step=Course.padStep(gap);
+            for(int pad=0;pad<3;pad++){
+                int depth=pad*step;
+                int count=0;
+                for(var c:cells)if(c.depth()==depth&&c.y()==0)count++;
+                if(count<3)throw new AssertionError("landing narrower than 3");
+                for(int d=depth;d<depth+3;d++){
+                    int n=0;for(var c:cells)if(c.depth()==d&&c.y()==0)n++;
+                    if(n!=count)throw new AssertionError("landing not continuous");
+                }
+            }
         }
         for(int w=5;w<=32;w++)for(int h=4;h<=8;h++)for(int g=2;g<w;g++){
             var cells=Course.obstacle(15,w,h,g,2);
@@ -30,6 +41,12 @@ public final class LandingTest{
             }
             if(!free)throw new AssertionError("no ground bypass");
         }
-        System.out.println("PASS: top/side classification, moving platform geometry, jump openings");
+        int[] expected={0,6,12,2,13,15,14,16};
+        for(int i=0;i<expected.length;i++)if(Course.design(4,i)!=expected[i])throw new AssertionError("test course order");
+        for(int w=5;w<=32;w++){
+            var bars=Course.obstacle(16,w,5,3,1);
+            if(bars.size()!=w*2||bars.stream().anyMatch(c->c.y()!=0||!c.push()||(c.depth()!=0&&c.depth()!=6)))throw new AssertionError("double hurdle");
+        }
+        System.out.println("PASS: top/side classification, wider moving parkour, jump openings, fixed test course, double hurdles");
     }
 }

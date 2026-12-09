@@ -31,25 +31,6 @@ public final class WallCollision {
         }
         return out;
     }
-    public static boolean isMovingBlock(DisplayEntity.BlockDisplayEntity e){
-        return e.hasCustomName()&&(NAME.equals(e.getCustomName().getString())||PLATFORM.equals(e.getCustomName().getString()));
-    }
-    public static Box cube(Vec3d p){return new Box(p.x,p.y,p.z,p.x+1,p.y+1,p.z+1);}
-    public static boolean supports(Box feet,Box block){
-        return Math.abs(feet.minY-block.maxY)<0.075&&horizontalOverlap(feet,block);
-    }
-    public static DisplayEntity.BlockDisplayEntity support(Entity entity){
-        Box feet=entity.getBoundingBox();
-        DisplayEntity.BlockDisplayEntity best=null;
-        double area=0;
-        for(var e:entity.getWorld().getEntitiesByClass(DisplayEntity.BlockDisplayEntity.class,feet.expand(1.1),WallCollision::isMovingBlock)){
-            Box b=cube(e.getPos());
-            if(!supports(feet,b))continue;
-            double overlap=(Math.min(feet.maxX,b.maxX)-Math.max(feet.minX,b.minX))*(Math.min(feet.maxZ,b.maxZ)-Math.max(feet.minZ,b.minZ));
-            if(overlap>area){area=overlap;best=e;}
-        }
-        return best;
-    }
     static boolean horizontalOverlap(Box a,Box b){
         return a.maxX>b.minX+1e-7&&a.minX<b.maxX-1e-7&&a.maxZ>b.minZ+1e-7&&a.minZ<b.maxZ-1e-7;
     }

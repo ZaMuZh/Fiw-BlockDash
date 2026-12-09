@@ -11,9 +11,9 @@ public class CourseTest {
             if(!solid) throw new AssertionError("Empty wall");
             count++;
         }
-        for(int r=1;r<=3;r++) for(int i=0;i<100;i++)
+        for(int r=1;r<=4;r++) for(int i=0;i<100;i++)
             if(Course.design(r,i)!=Course.design(r,i+16)) throw new AssertionError("Not deterministic");
         if(Course.spacing(6,8,32)<74) throw new AssertionError("Spacing too small");
-        System.out.println("PASS: "+count+" wall geometries, 3 deterministic courses and spacing.");
+        System.out.println("PASS: "+count+" wall geometries, 4 deterministic courses and spacing.");
     }
 }
