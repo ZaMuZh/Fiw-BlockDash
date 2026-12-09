@@ -23,8 +23,8 @@ public final class LandingTest{
                 int depth=pad*step;
                 int count=0;
                 for(var c:cells)if(c.depth()==depth&&c.y()==0)count++;
-                if(count<3)throw new AssertionError("landing narrower than 3");
-                for(int d=depth;d<depth+3;d++){
+                if(count<2)throw new AssertionError("landing narrower than 2");
+                for(int d=depth;d<depth+2;d++){
                     int n=0;for(var c:cells)if(c.depth()==d&&c.y()==0)n++;
                     if(n!=count)throw new AssertionError("landing not continuous");
                 }
@@ -41,12 +41,22 @@ public final class LandingTest{
             }
             if(!free)throw new AssertionError("no ground bypass");
         }
-        int[] expected={0,6,12,2,13,15,14,16};
+        int[] expected={0,15,6,12,2,16,13,5};
         for(int i=0;i<expected.length;i++)if(Course.design(4,i)!=expected[i])throw new AssertionError("test course order");
         for(int w=5;w<=32;w++){
             var bars=Course.obstacle(16,w,5,3,1);
             if(bars.size()!=w*2||bars.stream().anyMatch(c->c.y()!=0||!c.push()||(c.depth()!=0&&c.depth()!=6)))throw new AssertionError("double hurdle");
         }
-        System.out.println("PASS: top/side classification, wider moving parkour, jump openings, fixed test course, double hurdles");
+        // Every obstacle enters at its leading edge; no tile appears ahead of origin.
+        for(int t=0;t<=16;t++){
+            var cells=Course.obstacle(t,9,5,3,1);
+            int span=cells.stream().mapToInt(Course.Cell::depth).max().orElseThrow();
+            for(var cell:cells){
+                int relative=cell.depth()-span;
+                if(relative>0)throw new AssertionError("teleport spawn");
+                if(span+relative<0)throw new AssertionError("missing trailing row");
+            }
+        }
+        System.out.println("PASS: top/side classification, compact parkour, jump openings, fixed test course, double hurdles, entry offsets");
     }
 }

@@ -8,7 +8,7 @@ final class Course {
         {0,6,15,12,2,16,13,8,5,14,11,1,6,15,4,16},
         // Teaching/test course: one easy wall, then jumps and real parkour
         // early enough to exercise all mechanics in a single short session.
-        {0,6,12,2,13,15,14,16,5,1,6,15,13,14,16,0}
+        {0,15,6,12,2,16,13,5,15,14,1,7,12,15,13,0}
     };
     static int design(int route, int step) {
         int[] seq=ROUTES[Math.max(0,Math.min(ROUTES.length-1,route-1))];
@@ -61,9 +61,9 @@ final class Course {
         for(int y=0;y<p.length;y++)for(int x=0;x<p[y].length;x++)if(p[y][x])out.add(new Cell(x,y,0,true));
         return out;
     }
-    static int padStep(int gap){return 3+Math.min(2,Math.max(1,gap));}
+    static int padStep(int gap){return 2+Math.min(2,Math.max(1,gap));}
     static int span(int type,int gap){
-        if(type>=12&&type<=14)return 2*padStep(gap)+2;
+        if(type>=12&&type<=14)return 2*padStep(gap)+1;
         if(type==16)return 6;
         return 0;
     }
@@ -83,26 +83,26 @@ final class Course {
             int ground=Math.max(2,Math.min(width-3,gap));
             int panel=width-ground;
             for(int x=0;x<panel;x++)for(int y=0;y<height;y++){
-                boolean pillar=x==0||(panel>=4&&x==panel-1);
+                boolean pillar=x==0||(panel>=5&&x==panel-1);
                 boolean sill=y==0,roof=y>=4;
                 if(pillar||sill||roof)out.add(new Cell(x,y,0,pillar||roof));
             }
             return out;
         }
         int step=padStep(jumpGap);
-        // Platforms approach in order of descending depth. Each landing is
-        // three blocks deep, with broad usable tops and one clear side lane.
-        // Narrow arenas retain 3-wide platforms. Wide arenas allow zigzags.
-        int padWidth=Math.max(3,Math.min(5,width-2));
+        // Compact linked jumps instead of three giant slabs. Low leading pad
+        // is followed by a second landing and a third landing. The staircase
+        // includes a full one-block approach and a one-block ascent only.
+        int padWidth=Math.max(2,Math.min(3,width-2));
         int center=(width-padWidth)/2;
-        int shift=width>=9?1:0;
+        int shift=width>=7?1:0;
         for(int pad=0;pad<3;pad++){
             int lane=center;
             if(type==13)lane+=pad==1?shift:-shift;
-            if(type==14)lane+=pad==1?0:shift;
+            if(type==14)lane+=pad==2?shift:0;
             lane=Math.max(1,Math.min(width-padWidth-1,lane));
             int h=type==14&&pad==1?2:1;
-            for(int z=0;z<3;z++)for(int x=0;x<padWidth;x++)for(int y=0;y<h;y++)
+            for(int z=0;z<2;z++)for(int x=0;x<padWidth;x++)for(int y=0;y<h;y++)
                 out.add(new Cell(lane+x,y,(2-pad)*step+z,false));
         }
         return out;
