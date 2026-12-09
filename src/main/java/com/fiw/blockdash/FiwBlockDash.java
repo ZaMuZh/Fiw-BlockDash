@@ -19,6 +19,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -59,6 +62,7 @@ public final class FiwBlockDash implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher,registryAccess,environment)->{
             var root=literal("blockdash").requires(s->s.hasPermissionLevel(2));
             root.executes(c->{say(c,"/blockdash create <id> | setstart <id> | setend <id> | start <id> | stop <id> | info <id> | route <id> <1-3>");return 1;});
+            root.then(literal("selftest").executes(c->{selfTest(c);return 1;}));
             root.then(literal("list").executes(c->{say(c,"Arenas: "+String.join(", ",ARENAS.keySet()));return 1;}));
             root.then(literal("create").then(argument("id",StringArgumentType.word()).executes(c->{
                 String id=id(c);
@@ -264,7 +268,7 @@ public final class FiwBlockDash implements ModInitializer {
                 NbtCompound n=entity.writeNbt(new NbtCompound());
                 n.put("block_state",NbtHelper.fromBlockState(color));n.putInt("teleport_duration",1);
                 n.putFloat("width",1.0f);n.putFloat("height",1.0f);n.putFloat("view_range",2.0f);
-                entity.readNbt(n);entity.addCommandTag(TAG);LIVE.add(entity.getUuid());
+                entity.readNbt(n);entity.addCommandTag(TAG);entity.setCustomName(Text.literal(WallCollision.NAME));entity.setCustomNameVisible(false);LIVE.add(entity.getUuid());
                 if(!world.spawnEntity(entity)){LIVE.remove(entity.getUuid());entity.discard();wave.clear();return false;}
                 wave.tiles.add(new Tile(x,y,entity));
             }
@@ -308,28 +312,94 @@ public final class FiwBlockDash implements ModInitializer {
     record Tile(int lane,int y,DisplayEntity.BlockDisplayEntity display){}
     static final class Wave{
         final List<Tile> tiles=new ArrayList<>();
-        final Set<UUID> hits=new HashSet<>();
+        final Map<UUID,Integer> nextImpulse=new HashMap<>();
         double distance;
         boolean advance(Arena a,double delta,List<ServerPlayerEntity> players){
             double old=distance;distance+=delta;
-            List<Box> swept=new ArrayList<>(tiles.size());
+            // The same exact 1x1x1 boxes are used by rendering, native movement and server contact.
+            List<Box> before=new ArrayList<>(tiles.size());
+            List<Box> after=new ArrayList<>(tiles.size());
+            Vec3d wallMotion=a.dir.multiply(delta);
             for(Tile t:tiles){
                 Vec3d p=a.pos(distance,t.lane,t.y),q=a.pos(old,t.lane,t.y);
                 if(t.display.isRemoved()||!a.loaded(p))return false;
+                before.add(new Box(q.x,q.y,q.z,q.x+1,q.y+1,q.z+1));
+                after.add(new Box(p.x,p.y,p.z,p.x+1,p.y+1,p.z+1));
                 t.display.setPosition(p.x,p.y,p.z);
-                swept.add(new Box(Math.min(p.x,q.x),p.y,Math.min(p.z,q.z),Math.max(p.x,q.x)+1,p.y+1,Math.max(p.z,q.z)+1));
             }
             for(ServerPlayerEntity player:players){
-                UUID id=player.getUuid();if(hits.contains(id))continue;
-                Box box=player.getBoundingBox();Box prev=a.previous.get(id);
-                if(prev!=null&&prev.getCenter().squaredDistanceTo(box.getCenter())<16)box=box.union(prev);
-                for(Box b:swept)if(b.intersects(box)){
-                    hits.add(id);player.addVelocity(a.dir.x*a.push,0.10,a.dir.z*a.push);player.velocityModified=true;break;
+                UUID id=player.getUuid();
+                Box current=player.getBoundingBox();
+                Box prior=a.previous.getOrDefault(id,current);
+                Vec3d motion=current.getCenter().subtract(prior.getCenter());
+                if(motion.lengthSquared()>16){prior=current;motion=Vec3d.ZERO;}
+                double priorAlong=prior.getCenter().subtract(a.start).dotProduct(a.dir);
+                boolean front=priorAlong>=old;
+                double correction=0;boolean contact=false;
+                double centerAlong=current.getCenter().subtract(a.start).dotProduct(a.dir);
+                double half=(Math.abs(a.dir.x)*current.getLengthX()+Math.abs(a.dir.z)*current.getLengthZ())/2;
+                for(int i=0;i<after.size();i++){
+                    Box b=after.get(i),oldBox=before.get(i);
+                    Vec3d relative=motion.subtract(wallMotion);
+                    if(!b.intersects(current)&&!WallCollision.swept(prior,oldBox,relative))continue;
+                    contact=true;
+                    // If the player started in front of this wall, keep them in front.
+                    // A player walking into the back is held at the back instead.
+                    double desired=front?distance+0.5+half+0.015:distance-0.5-half-0.015;
+                    double diff=desired-centerAlong;
+                    correction=front?Math.max(correction,diff):Math.min(correction,diff);
+                }
+                if(!contact)continue;
+                if(Math.abs(correction)>0.001){
+                    Vec3d dest=player.getPos().add(a.dir.multiply(correction));
+                    // A real floor or scenery is never overwritten. Preserve vertical movement.
+                    Box destBox=current.offset(a.dir.multiply(correction));
+                    boolean blocked=false;
+                    for(var shape:a.world.getBlockCollisions(player,destBox)){
+                        if(!shape.isEmpty()){blocked=true;break;}
+                    }
+                    if(!blocked)player.networkHandler.requestTeleport(dest.x,dest.y,dest.z,player.getYaw(),player.getPitch());
+                }
+                if(front && a.ticks>=nextImpulse.getOrDefault(id,0)){
+                    nextImpulse.put(id,a.ticks+5);
+                    Vec3d vel=player.getVelocity();
+                    double forward=Math.max(a.push,delta+0.08);
+                    double lateral=vel.dotProduct(a.side);
+                    Vec3d pushed=a.dir.multiply(forward).add(a.side.multiply(lateral)).add(0,vel.y,0);
+                    player.setVelocity(pushed);
+                    player.velocityModified=true;
+                    // Explicit packet also reaches the controlling client on a dedicated server.
+                    player.networkHandler.sendPacket(new EntityVelocityUpdateS2CPacket(player));
                 }
             }
             return true;
         }
-        void clear(){for(Tile t:tiles){LIVE.remove(t.display.getUuid());t.display.discard();}tiles.clear();hits.clear();}
+        void clear(){for(Tile t:tiles){LIVE.remove(t.display.getUuid());t.display.discard();}tiles.clear();nextImpulse.clear();}
+    }
+    static void selfTest(CommandContext<ServerCommandSource> c)throws CommandSyntaxException{
+        ServerWorld world=c.getSource().getWorld();
+        Vec3d pos=c.getSource().getPosition().add(0,24,0);
+        // Temporary display in open air. Check Minecraft's actual movement resolver.
+        DisplayEntity.BlockDisplayEntity display=EntityType.BLOCK_DISPLAY.create(world);
+        LivingEntity probe=EntityType.ARMOR_STAND.create(world);
+        if(display==null||probe==null)throw error("SELFTEST: entity creation failed");
+        display.setPosition(pos.x,pos.y,pos.z);
+        display.setCustomName(Text.literal(WallCollision.NAME));
+        display.setNoGravity(true);
+        if(!world.spawnEntity(display))throw error("SELFTEST: wall spawn failed");
+        try{
+            probe.setPosition(pos.x-1,pos.y,pos.z+0.5);
+            Box approach=new Box(pos.x-1.3,pos.y+0.05,pos.z+0.2,pos.x-0.7,pos.y+1.85,pos.z+0.8);
+            Vec3d result=Entity.adjustMovementForCollisions(probe,new Vec3d(2,0,0),approach,world,List.of());
+            if(Math.abs(result.x-0.7)>0.025)throw error("SELFTEST: solid collision failed: "+result);
+            Box above=approach.offset(0,1.1,0);
+            Vec3d jump=Entity.adjustMovementForCollisions(probe,new Vec3d(2,0,0),above,world,List.of());
+            if(Math.abs(jump.x-2)>0.025)throw error("SELFTEST: jump incorrectly blocked: "+jump);
+            Box side=approach.offset(0,0,2);
+            Vec3d gap=Entity.adjustMovementForCollisions(probe,new Vec3d(2,0,0),side,world,List.of());
+            if(Math.abs(gap.x-2)>0.025)throw error("SELFTEST: gap incorrectly blocked: "+gap);
+            say(c,"BLOCKDASH_SELFTEST_PASS solid collision, jump clearance, free opening");
+        }finally{display.discard();probe.discard();}
     }
     static void importLegacy(Arena a){
         Path old=FabricLoader.getInstance().getConfigDir().resolve("fiw-blockdash.properties");

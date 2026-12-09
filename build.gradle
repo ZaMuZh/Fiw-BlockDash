@@ -1,7 +1,7 @@
 plugins {
  id 'fabric-loom' version '1.9.2'
 }
-version = '3.0.0'
+version = '3.1.0'
 group = 'com.fiw'
 base { archivesName = 'Fiw-BlockDash' }
 repositories { mavenCentral() }
@@ -13,3 +13,5 @@ dependencies {
 }
 java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
+
+tasks.named('runServer') { standardInput = System.in }
