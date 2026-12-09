@@ -19,6 +19,17 @@ public final class LandingTest{
             int max=cells.stream().mapToInt(Course.Cell::y).max().orElseThrow();
             if(max>1)throw new AssertionError("too tall");
         }
-        System.out.println("PASS: top/side classification and moving platform geometry");
+        for(int w=5;w<=32;w++)for(int h=4;h<=8;h++)for(int g=2;g<w;g++){
+            var cells=Course.obstacle(15,w,h,g,2);
+            if(cells.isEmpty())throw new AssertionError("empty raised opening");
+            int run=0;boolean free=false;
+            for(int x=0;x<w;x++){
+                boolean occupied=false;
+                for(var c:cells)if(c.lane()==x)occupied=true;
+                run=occupied?0:run+1;free|=run>=2;
+            }
+            if(!free)throw new AssertionError("no ground bypass");
+        }
+        System.out.println("PASS: top/side classification, moving platform geometry, jump openings");
     }
 }

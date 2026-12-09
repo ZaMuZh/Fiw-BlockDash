@@ -65,11 +65,11 @@ final class Course {
         if(type==15){
             // A jump-through window: one block sill, three clear blocks above,
             // plus a normal ground-level passage to the side.
-            int opening=Math.max(2,Math.min(width-2,gap));
+            int opening=Math.max(2,Math.min(width-3,gap));
             int left=width-opening;
             boolean[][] p=new boolean[Math.max(4,height)][width];
             for(int y=0;y<p.length;y++)for(int x=0;x<width;x++)
-                p[y][x]=x<left && (x>=2 ? y==0||y>=4 : false);
+                p[y][x]=x<left && (x==0||x==left-1||y==0||y>=4);
             return cells(p);
         }
         java.util.List<Cell> out=new java.util.ArrayList<>();
