@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fiw_blockdash",
-  "version": "3.5.2",
+  "version": "3.5.3",
   "name": "Fiw BlockDash",
   "description": "Recorridos deterministas, paredes móviles y parkour sólido.",
   "environment": "*",

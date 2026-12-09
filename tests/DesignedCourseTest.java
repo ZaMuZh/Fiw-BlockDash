@@ -12,7 +12,7 @@ public final class DesignedCourseTest {
             }
             var cells=DesignedCourse.cells(i,true);
             if(cells.isEmpty()||!cells.equals(DesignedCourse.cells(i+25,true)))throw new AssertionError("loop "+i);
-            for(var c:cells)if(c.lane()<0||c.lane()>9||c.push()==park)throw new AssertionError("collision "+i);
+            for(var c:cells)if(c.lane()<0||c.lane()>9||(park&&c.push()))throw new AssertionError("collision "+i);
             if(park){
                 int max=cells.stream().mapToInt(Course.Cell::depth).max().orElseThrow();
                 int first=cells.stream().filter(c->c.depth()==max).mapToInt(Course.Cell::y).max().orElseThrow();

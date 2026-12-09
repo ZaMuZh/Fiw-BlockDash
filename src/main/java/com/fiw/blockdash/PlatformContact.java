@@ -27,6 +27,14 @@ final class PlatformContact {
         }
         return 0;
     }
+    static boolean canCatchLip(double priorFeet,double feet,double top,boolean wasAirborne){
+        double missing=top-feet;
+        return wasAirborne&&feet>priorFeet+0.001&&missing>0&&missing<=0.14&&priorFeet>=top-0.40;
+    }
+    static boolean canRecoverLanding(double priorFeet,double feet,double top,boolean crossesTop,boolean supportedBefore){
+        double missing=top-feet;
+        return missing>0&&missing<=0.42&&priorFeet>=top-0.025&&(crossesTop||supportedBefore);
+    }
     static boolean overlaps(double amin,double amax,double bmin,double bmax){
         return amin<bmax-1e-7&&amax>bmin+1e-7;
     }

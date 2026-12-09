@@ -45,7 +45,12 @@ final class DesignedCourse {
         for(int r=1;r<d.length;r++)for(int x=0;x<10;x++){
             int h=d[r].charAt(x)-'0';
             if(k){for(int y=0;y<h;y++)result.add(new Course.Cell(x,y,d.length-1-r,false));}
-            else if(h==1)result.add(new Course.Cell(x,d.length-1-r,0,true));
+            else if(h==1){
+                int y=d.length-1-r;
+                boolean sill=y==0&&d.length>=5&&d[d.length-2].charAt(x)=='0'&&d[d.length-3].charAt(x)=='0'
+                    &&Arrays.stream(d,1,d.length-1).anyMatch(row->row.indexOf('1')>=0);
+                result.add(new Course.Cell(x,y,0,!sill));
+            }
         }
         return result;
     }
