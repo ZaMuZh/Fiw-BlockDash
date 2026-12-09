@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "fiw_blockdash",
+  "version": "3.0.0",
+  "name": "Fiw BlockDash",
+  "description": "Recorridos deterministas, paredes móviles y parkour sólido.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.fiw.blockdash.FiwBlockDash"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

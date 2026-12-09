@@ -1,15 +1,18 @@
-# Fiw BlockDash
+# Fiw BlockDash 3.0.0 — reconstrucción
 
-Mod Fabric para Minecraft 1.21.1.
+Fabric Minecraft 1.21.1, Java 21 y Fabric API. Compatible con servidor dedicado y servidor integrado. Sin modificaciones ASM, sin mixins, sin dependencia de Cobblemon. Esta rama conserva intacto el historial anterior en main.
 
-## Compilación automática
+## Uso
+1. Instala el JAR remapeado y retira el JAR viejo de BlockDash (no otros mods). Haz copia del mundo antes de probar.
+2. En la plataforma, con permisos OP (o trucos en individual): /blockdash create main. Si existe el fichero config/fiw-blockdash.properties anterior, intenta importar los ajustes de la arena con el mismo nombre.
+3. En el centro del extremo de aparición de paredes: /blockdash setstart main. En el centro del otro extremo: /blockdash setend main. Misma altura y mismo eje X o Z, longitud 16–128.
+4. /blockdash width main 9; /blockdash opening main 3; /blockdash duration main 120; /blockdash speed main 2.8; /blockdash maxspeed main 5.5; /blockdash push main 0.9
+5. /blockdash route main 1 (1–3); /blockdash start main
+6. /blockdash stop main; /blockdash info main
 
-Cada push a `main` ejecuta GitHub Actions con Java 21 y Gradle 8.10.2. Si la compilación termina correctamente, el JAR aparece como artefacto en la ejecución del workflow **Build Fiw BlockDash**.
+Las paredes son entidades de visualización con detección de contacto barrido y un solo empuje por pared/jugador. No sustituyen ni destruyen los bloques de la pista. Los saltos obligatorios son de un bloque. Los diseños y colores siguen secuencias fijas; hay separación mínima según ancho y velocidad. El parkour intercalado usa plataformas sólidas temporales estáticas de hormigón amarillo, no plataformas móviles. Se activa cada 8 paredes cuando se hayan retirado las anteriores, en arenas de 24+ bloques y ancho 7+. Puede desactivarse con /blockdash parkour main 0. No se toca el suelo original; únicamente se ocupa aire si hay sitio y se limpian las plataformas al terminar. Hay recuperación de bloques temporales en arranque. No hay GUI en esta reconstrucción; se conservan comandos de configuración y diseño personalizado seguro. Los parámetros antiguos que excedan los límites nuevos se acotan.
 
-## Requisitos del proyecto
+Más comandos: height, gap, interval, spacing, acceleration, jumpspacing, walltype (0–11), wallrandom (reactiva recorrido fijo), custom (filas de 0/1 separadas por / y del ancho de arena), customclear, delete, list.
 
-- Minecraft 1.21.1
-- Fabric
-- Java 21
-
-> El código fuente del mod debe estar en este repositorio para que la compilación pueda ejecutarse.
+El nuevo fichero de configuración está en el mundo: fiw-blockdash-v3.properties.
+El workflow prueba la geometría y compila el JAR; no sustituye una prueba real de juego.
