@@ -91,7 +91,7 @@ public final class FiwBlockDash implements ModInitializer {
             root.then(intCmd("duration",10,3600,(a,n)->a.seconds=n));
             root.then(intCmd("interval",10,400,(a,n)->a.interval=n));
             root.then(intCmd("route",1,3,(a,n)->{a.route=n;a.wallType=-1;a.custom=null;}));
-            root.then(intCmd("walltype",0,11,(a,n)->{a.wallType=n;a.custom=null;}));
+            root.then(intCmd("walltype",0,15,(a,n)->{a.wallType=n;a.custom=null;}));
             root.then(intCmd("acceleration",0,1,(a,n)->a.accelerate=n==1));
             root.then(intCmd("parkour",0,1,(a,n)->a.parkour=n==1));
             root.then(intCmd("jumpspacing",1,3,(a,n)->a.jumpGap=n));
@@ -162,7 +162,7 @@ public final class FiwBlockDash implements ModInitializer {
         boolean accelerate=true,parkour=true,running=false;
         String custom;
         Vec3d dir,side;double length,sinceSpawn;
-        int ticks,countdown,index,sinceTicks,parkourTicks;
+        int ticks,countdown,index,sinceTicks,parkourTicks,lastSpan;
         boolean waitingParkour;
         final List<Wave> waves=new ArrayList<>();
         final Set<UUID> alive=new HashSet<>(),parkourDone=new HashSet<>();
@@ -200,7 +200,7 @@ public final class FiwBlockDash implements ModInitializer {
             alive.clear();previous.clear();waves.clear();parkourDone.clear();finishTiles.clear();
             for(ServerPlayerEntity p:world.getPlayers())if(!p.isSpectator()&&p.isAlive()&&inside(p,0.2))alive.add(p.getUuid());
             if(alive.isEmpty())throw error("Debe haber al menos un jugador dentro de la pista.");
-            running=true;ticks=0;countdown=60;index=0;sinceSpawn=1000;sinceTicks=1000;parkourTicks=0;waitingParkour=false;
+            running=true;ticks=0;countdown=60;index=0;sinceSpawn=1000;sinceTicks=1000;parkourTicks=0;waitingParkour=false;lastSpan=0;
         }
         List<ServerPlayerEntity> participants(){
             List<ServerPlayerEntity> list=new ArrayList<>();
@@ -244,33 +244,41 @@ public final class FiwBlockDash implements ModInitializer {
                 }
             }else{
                 sinceSpawn+=delta;sinceTicks++;
-                if(sinceSpawn>=Course.spacing(spacing,current,width)&&sinceTicks>=interval){
+                if(sinceSpawn>=Course.spacing(spacing,current,width)+Course.extraSpacing(lastSpan,nextSpan())&&sinceTicks>=interval){
                     if(!spawn()){tell("Pista descargada u obstáculo incompleto. Partida detenida.");stop(false);return;}
                     sinceSpawn=0;sinceTicks=0;index++;
-                    if(parkour&&index%8==0&&length>=24&&width>=7)waitingParkour=true;
+                    // Mobile parkour is now part of the continuous course; no static pause.
                 }
             }
             for(ServerPlayerEntity p:ps)previous.put(p.getUuid(),p.getBoundingBox());
             previous.keySet().retainAll(alive);
             if(ticks%20==0&&parkourTicks==0)tell("Quedan "+Math.max(0,seconds-ticks/20)+" s · "+alive.size()+" jugadores");
         }
+        int nextType(){
+            int t=wallType>=0?wallType:Course.design(route,index);
+            return !parkour&&t>=12?6:t;
+        }
+        int nextSpan(){return custom==null?Course.span(nextType(),jumpGap):0;}
         boolean spawn(){
-            int type=wallType>=0?wallType:Course.design(route,index);
+            int type=nextType();
             boolean[][] pattern=custom==null?null:parseCustom(custom,width);
-            if(pattern==null)pattern=Course.pattern(type,width,height,gap);
+            List<Course.Cell> cells=pattern!=null?Course.cells(pattern):Course.obstacle(type,width,height,gap,jumpGap);
             Wave wave=new Wave();
             BlockState color=PALETTE[Math.floorMod(index+route-1,PALETTE.length)];
-            for(int y=0;y<pattern.length;y++)for(int x=0;x<width;x++)if(pattern[y][x]){
-                Vec3d v=pos(0,x,y);if(!loaded(v)){wave.clear();return false;}
+            lastSpan=0;
+            for(Course.Cell cell:cells){
+                int x=cell.lane(),y=cell.y(),depth=cell.depth();
+                lastSpan=Math.max(lastSpan,depth);
+                Vec3d v=pos(depth,x,y);if(!loaded(v)){wave.clear();return false;}
                 DisplayEntity.BlockDisplayEntity entity=EntityType.BLOCK_DISPLAY.create(world);
                 if(entity==null){wave.clear();return false;}
                 entity.setPosition(v.x,v.y,v.z);entity.setNoGravity(true);entity.setInvulnerable(true);
                 NbtCompound n=entity.writeNbt(new NbtCompound());
                 n.put("block_state",NbtHelper.fromBlockState(color));n.putInt("teleport_duration",1);
                 n.putFloat("width",1.0f);n.putFloat("height",1.0f);n.putFloat("view_range",2.0f);
-                entity.readNbt(n);entity.addCommandTag(TAG);entity.setCustomName(Text.literal(WallCollision.NAME));entity.setCustomNameVisible(false);LIVE.add(entity.getUuid());
+                entity.readNbt(n);entity.addCommandTag(TAG);entity.setCustomName(Text.literal(cell.push()?WallCollision.NAME:WallCollision.PLATFORM));entity.setCustomNameVisible(false);LIVE.add(entity.getUuid());
                 if(!world.spawnEntity(entity)){LIVE.remove(entity.getUuid());entity.discard();wave.clear();return false;}
-                wave.tiles.add(new Tile(x,y,entity));
+                wave.tiles.add(new Tile(x,y,depth,cell.push(),entity));
             }
             waves.add(wave);return true;
         }
@@ -309,7 +317,7 @@ public final class FiwBlockDash implements ModInitializer {
             for(Wave w:waves)w.clear();waves.clear();clearParkour();alive.clear();previous.clear();running=false;parkourTicks=0;waitingParkour=false;
         }
     }
-    record Tile(int lane,int y,DisplayEntity.BlockDisplayEntity display){}
+    record Tile(int lane,int y,int depth,boolean push,DisplayEntity.BlockDisplayEntity display){}
     static final class Wave{
         final List<Tile> tiles=new ArrayList<>();
         final Map<UUID,Integer> nextImpulse=new HashMap<>();
@@ -321,7 +329,7 @@ public final class FiwBlockDash implements ModInitializer {
             List<Box> after=new ArrayList<>(tiles.size());
             Vec3d wallMotion=a.dir.multiply(delta);
             for(Tile t:tiles){
-                Vec3d p=a.pos(distance,t.lane,t.y),q=a.pos(old,t.lane,t.y);
+                Vec3d p=a.pos(distance+t.depth,t.lane,t.y),q=a.pos(old+t.depth,t.lane,t.y);
                 if(t.display.isRemoved()||!a.loaded(p))return false;
                 before.add(new Box(q.x,q.y,q.z,q.x+1,q.y+1,q.z+1));
                 after.add(new Box(p.x,p.y,p.z,p.x+1,p.y+1,p.z+1));
@@ -334,33 +342,47 @@ public final class FiwBlockDash implements ModInitializer {
                 Vec3d motion=current.getCenter().subtract(prior.getCenter());
                 if(motion.lengthSquared()>16){prior=current;motion=Vec3d.ZERO;}
                 double priorAlong=prior.getCenter().subtract(a.start).dotProduct(a.dir);
-                boolean front=priorAlong>=old;
-                double correction=0;boolean contact=false;
+                double correction=0, landingY=current.minY;boolean contact=false, pushContact=false;
                 double centerAlong=current.getCenter().subtract(a.start).dotProduct(a.dir);
                 double half=(Math.abs(a.dir.x)*current.getLengthX()+Math.abs(a.dir.z)*current.getLengthZ())/2;
+                Vec3d relative=motion.subtract(wallMotion);
                 for(int i=0;i<after.size();i++){
+                    Tile tile=tiles.get(i);
                     Box b=after.get(i),oldBox=before.get(i);
-                    Vec3d relative=motion.subtract(wallMotion);
+                    // Top landings and jumps are not lateral impacts. The vanilla
+                    // movement resolver supports the feet; recover shallow penetration
+                    // only if the player actually came down onto the top face.
+                    if(WallCollision.topContact(prior,current,oldBox,b,relative)){
+                        if(WallCollision.horizontalOverlap(current,b)&&current.minY<b.maxY)
+                            landingY=Math.max(landingY,b.maxY);
+                        continue;
+                    }
                     if(!b.intersects(current)&&!WallCollision.swept(prior,oldBox,relative))continue;
+                    boolean front=priorAlong>=old+tile.depth;
+                    // Preserve the working v3.1 push for normal wall sides.
+                    if(tile.push&&front)pushContact=true;
                     contact=true;
-                    // If the player started in front of this wall, keep them in front.
-                    // A player walking into the back is held at the back instead.
-                    double desired=front?distance+0.5+half+0.015:distance-0.5-half-0.015;
+                    double desired=front?distance+tile.depth+0.5+half+0.015:distance+tile.depth-0.5-half-0.015;
                     double diff=desired-centerAlong;
-                    correction=front?Math.max(correction,diff):Math.min(correction,diff);
+                    double candidate=front?Math.max(0,diff):Math.min(0,diff);
+                    if(Math.abs(candidate)>Math.abs(correction))correction=candidate;
                 }
-                if(!contact)continue;
-                if(Math.abs(correction)>0.001){
-                    Vec3d dest=player.getPos().add(a.dir.multiply(correction));
-                    // A real floor or scenery is never overwritten. Preserve vertical movement.
-                    Box destBox=current.offset(a.dir.multiply(correction));
+                if(!contact && landingY<=current.minY+0.005)continue;
+                double lift=landingY-current.minY;
+                if(Math.abs(correction)>0.001||lift>0.005){
+                    Vec3d displacement=a.dir.multiply(correction).add(0,lift,0);
+                    Vec3d dest=player.getPos().add(displacement);
+                    Box destBox=current.offset(displacement);
                     boolean blocked=false;
                     for(var shape:a.world.getBlockCollisions(player,destBox)){
                         if(!shape.isEmpty()){blocked=true;break;}
                     }
-                    if(!blocked)player.networkHandler.requestTeleport(dest.x,dest.y,dest.z,player.getYaw(),player.getPitch());
+                    if(!blocked){
+                        player.networkHandler.requestTeleport(dest.x,dest.y,dest.z,player.getYaw(),player.getPitch());
+                        if(lift>0.005&&!contact){player.setOnGround(true);player.fallDistance=0;}
+                    }
                 }
-                if(front && a.ticks>=nextImpulse.getOrDefault(id,0)){
+                if(pushContact && a.ticks>=nextImpulse.getOrDefault(id,0)){
                     nextImpulse.put(id,a.ticks+5);
                     Vec3d vel=player.getVelocity();
                     double forward=Math.max(a.push,delta+0.08);
@@ -398,7 +420,23 @@ public final class FiwBlockDash implements ModInitializer {
             Box side=approach.offset(0,0,2);
             Vec3d gap=Entity.adjustMovementForCollisions(probe,new Vec3d(2,0,0),side,world,List.of());
             if(Math.abs(gap.x-2)>0.025)throw error("SELFTEST: gap incorrectly blocked: "+gap);
-            say(c,"BLOCKDASH_SELFTEST_PASS solid collision, jump clearance, free opening");
+            // Actual Minecraft collision resolution for a falling entity, walking
+            // along the top surface, and jumping upward without obstruction.
+            Box feetAbove=new Box(pos.x+0.2,pos.y+1.6,pos.z+0.2,pos.x+0.8,pos.y+3.4,pos.z+0.8);
+            Vec3d fall=Entity.adjustMovementForCollisions(probe,new Vec3d(0,-1,0),feetAbove,world,List.of());
+            if(Math.abs(fall.y+0.6)>0.025)throw error("SELFTEST: landing failed: "+fall);
+            Box standing=feetAbove.offset(0,-0.6,0);
+            Vec3d walk=Entity.adjustMovementForCollisions(probe,new Vec3d(0.1,-0.08,0),standing,world,List.of());
+            if(Math.abs(walk.x-0.1)>0.025||Math.abs(walk.y)>0.025)throw error("SELFTEST: top walking failed: "+walk);
+            Vec3d takeoff=Entity.adjustMovementForCollisions(probe,new Vec3d(0.1,0.42,0),standing,world,List.of());
+            if(Math.abs(takeoff.y-0.42)>0.025)throw error("SELFTEST: takeoff blocked: "+takeoff);
+            Box cube=new Box(pos.x,pos.y,pos.z,pos.x+1,pos.y+1,pos.z+1);
+            if(!WallCollision.topContact(feetAbove,standing,cube,cube,new Vec3d(0,-0.6,0)))throw error("SELFTEST: top classified as side");
+            if(WallCollision.topContact(approach,approach.offset(0.8,0,0),cube,cube,new Vec3d(0.8,0,0)))throw error("SELFTEST: side classified as top");
+            display.setCustomName(Text.literal(WallCollision.PLATFORM));
+            Vec3d platform=Entity.adjustMovementForCollisions(probe,new Vec3d(0,-1,0),feetAbove,world,List.of());
+            if(Math.abs(platform.y+0.6)>0.025)throw error("SELFTEST: platform is not solid");
+            say(c,"BLOCKDASH_SELFTEST_PASS solid collision, jump clearance, free opening, landing, top walking, takeoff, top/side separation, solid parkour");
         }finally{display.discard();probe.discard();}
     }
     static void importLegacy(Arena a){
@@ -424,7 +462,7 @@ public final class FiwBlockDash implements ModInitializer {
         a.seconds=number(a,p,"duration",a.seconds,10,3600);a.interval=number(a,p,"interval",a.interval,10,400);
         a.speed=decimal(a,p,"speed",a.speed,0.5,8);a.maxSpeed=decimal(a,p,"maxSpeed",a.maxSpeed,a.speed,8);
         a.push=decimal(a,p,"push",a.push,0.01,2);a.spacing=decimal(a,p,"obstacleSpacing",a.spacing,6,80);
-        a.route=number(a,p,"route",a.route,1,3);a.wallType=number(a,p,"wallType",-1,-1,11);a.jumpGap=number(a,p,"jumpSpacing",2,1,3);
+        a.route=number(a,p,"route",a.route,1,3);a.wallType=number(a,p,"wallType",-1,-1,15);a.jumpGap=number(a,p,"jumpSpacing",2,1,3);
         a.accelerate=Boolean.parseBoolean(val(a,p,"accelerate","true"));a.parkour=Boolean.parseBoolean(val(a,p,"parkour","true"));
         a.custom=val(a,p,"customWall",null);if(parseCustom(a.custom,a.width)==null)a.custom=null;
         a.start=readPos(a,p,"start");a.end=readPos(a,p,"end");

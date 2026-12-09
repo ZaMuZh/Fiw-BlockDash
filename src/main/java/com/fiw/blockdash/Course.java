@@ -3,9 +3,9 @@ package com.fiw.blockdash;
 /** Pure geometry, independent of Minecraft, exercised in CI. */
 final class Course {
     static final int[][] ROUTES = {
-        {0,1,2,6,3,4,5,7,8,2,9,10,1,11,6,0},
-        {2,8,1,9,6,4,7,3,10,0,11,5,6,2,8,1},
-        {0,10,1,6,2,7,8,5,9,4,11,6,3,2,1,0}
+        {0,1,2,6,3,12,5,7,8,2,13,10,1,11,14,15},
+        {2,8,1,9,6,13,7,3,10,0,12,5,6,2,14,15},
+        {0,10,1,6,2,12,8,5,9,4,13,6,3,2,15,14}
     };
     static int design(int route, int step) {
         int[] seq=ROUTES[Math.max(0,Math.min(2,route-1))];
@@ -51,6 +51,40 @@ final class Course {
             if(run>=2) return true;
         }
         return false;
+    }
+    record Cell(int lane,int y,int depth,boolean push){}
+    static java.util.List<Cell> cells(boolean[][] p){
+        java.util.List<Cell> out=new java.util.ArrayList<>();
+        for(int y=0;y<p.length;y++)for(int x=0;x<p[y].length;x++)if(p[y][x])out.add(new Cell(x,y,0,true));
+        return out;
+    }
+    static int span(int type,int gap){return type>=12&&type<=14?2*(2+Math.min(2,Math.max(1,gap)))+1:0;}
+    static double extraSpacing(int lastSpan,int nextSpan){return Math.max(lastSpan,nextSpan);}
+    static java.util.List<Cell> obstacle(int type,int width,int height,int gap,int jumpGap){
+        if(type<12)return cells(pattern(type,width,height,gap));
+        if(type==15){
+            // A jump-through window: one block sill, three clear blocks above,
+            // plus a normal ground-level passage to the side.
+            int opening=Math.max(2,Math.min(width-2,gap));
+            int left=width-opening;
+            boolean[][] p=new boolean[Math.max(4,height)][width];
+            for(int y=0;y<p.length;y++)for(int x=0;x<width;x++)
+                p[y][x]=x<left && (x>=2 ? y==0||y>=4 : false);
+            return cells(p);
+        }
+        java.util.List<Cell> out=new java.util.ArrayList<>();
+        int step=2+Math.min(2,Math.max(1,jumpGap));
+        // Three two-block-deep landing pads. The foremost is one block tall;
+        // the next can be one block higher, never an impossible two-block rise.
+        // Leave at least one unobstructed floor lane on either side.
+        int center=(width-2)/2;
+        for(int pad=0;pad<3;pad++){
+            int lane=Math.max(1,Math.min(width-3,center+(type==13?(pad%2):type==14?-(pad%2):0)));
+            int h=(type==14&&pad==1)?2:1;
+            for(int z=0;z<2;z++)for(int x=0;x<2;x++)for(int y=0;y<h;y++)
+                out.add(new Cell(lane+x,y,(2-pad)*step+z,false));
+        }
+        return out;
     }
     static double spacing(double configured,double speed,int width) {
         // Time to traverse full arena at conservative 4 blocks/sec + jump margin.

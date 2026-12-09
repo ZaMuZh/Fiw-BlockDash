@@ -1,4 +1,4 @@
-# Fiw BlockDash 3.1.0 — reconstrucción
+# Fiw BlockDash 3.2.0 — reconstrucción
 
 Fabric Minecraft 1.21.1, Java 21 y Fabric API. Compatible con servidor dedicado y servidor integrado. Con mixin de colisión de movimiento, sin dependencia de Cobblemon. Esta rama conserva intacto el historial anterior en main.
 
@@ -12,9 +12,11 @@ Fabric Minecraft 1.21.1, Java 21 y Fabric API. Compatible con servidor dedicado 
 
 Las paredes son displays con volúmenes sólidos integrados en la resolución de movimiento de Minecraft (cliente y servidor). El servidor resuelve penetraciones y envía el impulso explícitamente; el contacto repetido no permite atravesar la pared. Instalar la misma versión en cliente y servidor. No sustituyen ni destruyen los bloques de la pista. Los saltos obligatorios son de un bloque. Los diseños y colores siguen secuencias fijas; hay separación mínima según ancho y velocidad. El parkour intercalado usa plataformas sólidas temporales estáticas de hormigón amarillo, no plataformas móviles. Se activa cada 8 paredes cuando se hayan retirado las anteriores, en arenas de 24+ bloques y ancho 7+. Puede desactivarse con /blockdash parkour main 0. No se toca el suelo original; únicamente se ocupa aire si hay sitio y se limpian las plataformas al terminar. Hay recuperación de bloques temporales en arranque. No hay GUI en esta reconstrucción; se conservan comandos de configuración y diseño personalizado seguro. Los parámetros antiguos que excedan los límites nuevos se acotan.
 
-Más comandos: height, gap, interval, spacing, acceleration, jumpspacing, walltype (0–11), wallrandom (reactiva recorrido fijo), custom (filas de 0/1 separadas por / y del ancho de arena), customclear, delete, list.
+Más comandos: height, gap, interval, spacing, acceleration, jumpspacing, walltype (0–15), wallrandom (reactiva recorrido fijo), custom (filas de 0/1 separadas por / y del ancho de arena), customclear, delete, list.
 
 El nuevo fichero de configuración está en el mundo: fiw-blockdash-v3.properties.
 El workflow prueba la geometría y compila el JAR; no sustituye una prueba real de juego.
 
 `/blockdash selftest`: prueba de colisión nativa, salto y hueco libre con una entidad temporal en aire. La prueba automática de arranque no sustituye una sesión multijugador.
+
+3.2.0: walltypes 12–14 are moving solid parkour groups with no knockback; 15 is a jump-through opening. Landing, walking and takeoff use native collision; top contacts are not classified as lateral hits. No static parkour pauses in normal routes. `/blockdash parkour main 0` replaces mobile parkour with a low hurdle. `/blockdash walltype main 12` isolates mobile parkour; `/blockdash walltype main 6` isolates jump bars; `/blockdash wallrandom main` restores the route.
