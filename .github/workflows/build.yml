@@ -20,11 +20,12 @@ jobs:
       - name: Test obstacle geometry
         run: |
           mkdir -p test-out
-          javac -d test-out src/main/java/com/fiw/blockdash/Course.java src/main/java/com/fiw/blockdash/Sweep.java src/main/java/com/fiw/blockdash/Landing.java tests/CourseTest.java tests/SweepTest.java tests/LandingTest.java src/main/java/com/fiw/blockdash/DesignedCourse.java tests/DesignedCourseTest.java
+          javac -d test-out src/main/java/com/fiw/blockdash/Course.java src/main/java/com/fiw/blockdash/Sweep.java src/main/java/com/fiw/blockdash/Landing.java tests/CourseTest.java tests/SweepTest.java tests/LandingTest.java src/main/java/com/fiw/blockdash/DesignedCourse.java tests/DesignedCourseTest.java src/main/java/com/fiw/blockdash/PlatformContact.java tests/PlatformContactTest.java
           java -cp test-out com.fiw.blockdash.CourseTest
           java -cp test-out com.fiw.blockdash.SweepTest
           java -cp test-out com.fiw.blockdash.LandingTest
           java -cp test-out com.fiw.blockdash.DesignedCourseTest
+          java -cp test-out com.fiw.blockdash.PlatformContactTest
       - name: Compile Fabric mod
         run: gradle clean build --no-daemon --stacktrace
       - name: Minecraft dedicated server collision smoke test
@@ -35,6 +36,6 @@ jobs:
           python3 tests/server_smoke.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Fiw-BlockDash-3.5.1
-          path: build/libs/Fiw-BlockDash-3.5.1.jar
+          name: Fiw-BlockDash-3.5.2
+          path: build/libs/Fiw-BlockDash-3.5.2.jar
           if-no-files-found: error

@@ -383,12 +383,17 @@ public final class FiwBlockDash implements ModInitializer {
                 after.add(new Box(p.x,p.y,p.z,p.x+1,p.y+1,p.z+1));
                 t.display.setPosition(p.x,p.y,p.z);
             }
+            boolean platformOnly=tiles.stream().noneMatch(t->t.push);
             for(ServerPlayerEntity player:players){
                 UUID id=player.getUuid();
                 Box current=player.getBoundingBox();
                 Box prior=a.previous.getOrDefault(id,current);
                 Vec3d motion=current.getCenter().subtract(prior.getCenter());
                 if(motion.lengthSquared()>16){prior=current;motion=Vec3d.ZERO;}
+                if(platformOnly){
+                    resolvePlatform(a,player,prior,current,active,before,after,wallMotion,delta);
+                    continue;
+                }
                 double priorAlong=prior.getCenter().subtract(a.start).dotProduct(a.dir);
                 double correction=0, landingY=current.minY;boolean contact=false, pushContact=false;
                 double centerAlong=current.getCenter().subtract(a.start).dotProduct(a.dir);
@@ -447,6 +452,51 @@ public final class FiwBlockDash implements ModInitializer {
             }
             return true;
         }
+        private void resolvePlatform(Arena a,ServerPlayerEntity player,Box prior,Box current,List<Tile> active,List<Box> before,List<Box> after,Vec3d wallMotion,double delta){
+            Vec3d relative=current.getCenter().subtract(prior.getCenter()).subtract(wallMotion);
+            // Recover a real downward crossing of the upper face, including a
+            // deeper landing caused by tick/network lag. Never lift a player
+            // whose feet approached the vertical side from below.
+            double landingY=current.minY;
+            for(int i=0;i<after.size();i++){
+                Box b=after.get(i);
+                if(current.minY>=b.maxY||prior.minY<b.maxY-0.025||
+                    !WallCollision.horizontalOverlap(current,b))continue;
+                if(WallCollision.topContact(prior,current,before.get(i),b,relative))
+                    landingY=Math.max(landingY,b.maxY);
+            }
+            double lift=landingY-current.minY;
+            Box feet=current.offset(0,lift,0);
+            double center=feet.getCenter().subtract(a.start).dotProduct(a.dir);
+            double previous=prior.getCenter().subtract(a.start).dotProduct(a.dir);
+            double half=(Math.abs(a.dir.x)*feet.getLengthX()+Math.abs(a.dir.z)*feet.getLengthZ())/2;
+            boolean alongX=Math.abs(a.dir.x)>.5;
+            List<PlatformContact.Interval> solid=new ArrayList<>();
+            boolean intersects=false;
+            for(int i=0;i<after.size();i++){
+                Box b=after.get(i);
+                // Only tiles at body height and in this lane are relevant.
+                // Exact contact at the top face has zero side overlap.
+                if(!PlatformContact.overlaps(feet.minY,feet.maxY,b.minY,b.maxY))continue;
+                if(alongX?!PlatformContact.overlaps(feet.minZ,feet.maxZ,b.minZ,b.maxZ):
+                    !PlatformContact.overlaps(feet.minX,feet.maxX,b.minX,b.maxX))continue;
+                double tile=distance+active.get(i).depth;
+                solid.add(new PlatformContact.Interval(tile-.5-half-.002,tile+.5+half+.002));
+                intersects|=b.intersects(feet);
+            }
+            double correction=intersects?PlatformContact.separate(center,previous,delta,solid):0;
+            if(Math.abs(correction)<=0.001&&lift<=0.005)return;
+            Vec3d displacement=a.dir.multiply(correction).add(0,lift,0);
+            Box destination= current.offset(displacement);
+            for(var shape:a.world.getBlockCollisions(player,destination))if(!shape.isEmpty())return;
+            Vec3d dest=player.getPos().add(displacement);
+            player.networkHandler.requestTeleport(dest.x,dest.y,dest.z,player.getYaw(),player.getPitch());
+            if(lift>0.005&&Math.abs(correction)<=0.001){
+                player.setOnGround(true);player.fallDistance=0;
+            }
+            // No velocity packet, acceleration, or automatic carry here.
+            // Horizontal separation occurs only when a solid side overlaps the body.
+        }
         void clear(){for(Tile t:tiles){if(t.display!=null){LIVE.remove(t.display.getUuid());t.display.discard();}}tiles.clear();nextImpulse.clear();}
     }
     static void selfTest(CommandContext<ServerCommandSource> c)throws CommandSyntaxException{
@@ -489,10 +539,19 @@ public final class FiwBlockDash implements ModInitializer {
             if(Math.abs(platform.y+0.6)>0.025)throw error("SELFTEST: platform is not solid");
             Vec3d still=Entity.adjustMovementForCollisions(probe,new Vec3d(0,-0.08,0),standing,world,List.of());
             if(Math.abs(still.x)>0.001||Math.abs(still.z)>0.001||Math.abs(still.y)>0.025)throw error("SELFTEST: platform applies lateral motion");
+            Vec3d sidePlatform=Entity.adjustMovementForCollisions(probe,new Vec3d(2,0,0),approach,world,List.of());
+            if(Math.abs(sidePlatform.x-0.7)>0.025)throw error("SELFTEST: platform side is not solid");
             display.setPosition(pos.x+0.2,pos.y,pos.z);
             Vec3d moved=Entity.adjustMovementForCollisions(probe,new Vec3d(0,-0.08,0),standing,world,List.of());
             if(Math.abs(moved.x)>0.001||Math.abs(moved.z)>0.001||Math.abs(moved.y)>0.025)throw error("SELFTEST: moving support dragged player");
-            say(c,"BLOCKDASH_SELFTEST_PASS solid walls, jumping, landing, walking, takeoff, non-dragging moving parkour");
+            Vec3d movedSide=Entity.adjustMovementForCollisions(probe,new Vec3d(2,0,0),approach,world,List.of());
+            if(Math.abs(movedSide.x-0.9)>0.025)throw error("SELFTEST: translated platform side is not solid");
+            // A jump reaches ~1.25 above the floor; a standing player is 1.8 tall.
+            // A roof starting at y=4 gives clearance throughout the jump.
+            display.setPosition(pos.x,pos.y+4,pos.z);
+            Vec3d underRoof=Entity.adjustMovementForCollisions(probe,new Vec3d(2,0,0),approach.offset(0,1.25,0),world,List.of());
+            if(Math.abs(underRoof.x-2)>0.025)throw error("SELFTEST: raised window roof blocks jump");
+            say(c,"BLOCKDASH_SELFTEST_PASS solid walls, jumping, landing, walking, takeoff, non-dragging moving parkour, solid platform sides, raised window clearance");
         }finally{display.discard();probe.discard();}
     }
     static void importLegacy(Arena a){
