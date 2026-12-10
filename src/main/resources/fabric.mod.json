@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fiw_miniworld",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Fiw MiniWorld",
   "description": "Micro-worlds, two resizing potions and persistent 1:64 miniature construction.",
   "environment": "*",
@@ -19,5 +19,8 @@
     "java": ">=21",
     "fabric-api": "*",
     "pehkui": ">=3.8.3"
-  }
+  },
+  "mixins": [
+    "fiw_miniworld.mixins.json"
+  ]
 }

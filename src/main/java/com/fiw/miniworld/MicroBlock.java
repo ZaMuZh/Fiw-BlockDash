@@ -14,6 +14,6 @@ public final class MicroBlock extends BlockWithEntity {
     private VoxelShape cells(BlockView world,BlockPos pos){
         return world.getBlockEntity(pos) instanceof MicroEntity m?m.shape():VoxelShapes.empty();
     }
-    @Override protected VoxelShape getOutlineShape(BlockState state,BlockView world,BlockPos pos,ShapeContext context){return cells(world,pos);}
+    @Override protected VoxelShape getOutlineShape(BlockState state,BlockView world,BlockPos pos,ShapeContext context){return world.getBlockEntity(pos) instanceof MicroEntity m?m.outline():VoxelShapes.empty();}
     @Override protected VoxelShape getCollisionShape(BlockState state,BlockView world,BlockPos pos,ShapeContext context){return cells(world,pos);}
 }
