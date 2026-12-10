@@ -1,7 +1,7 @@
-name: Build Fiw BlockDash v3
+name: Build Fiw MiniWorld
 on:
   push:
-    branches: [blockdash-v3-rebuild]
+    branches: [miniworld-prototype]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,18 +17,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12.1'
-      - name: Test obstacle geometry
+      - name: Test microgrid geometry
         run: |
           mkdir -p test-out
-          javac -d test-out src/main/java/com/fiw/blockdash/Course.java src/main/java/com/fiw/blockdash/Sweep.java src/main/java/com/fiw/blockdash/Landing.java tests/CourseTest.java tests/SweepTest.java tests/LandingTest.java src/main/java/com/fiw/blockdash/DesignedCourse.java tests/DesignedCourseTest.java src/main/java/com/fiw/blockdash/PlatformContact.java tests/PlatformContactTest.java
-          java -cp test-out com.fiw.blockdash.CourseTest
-          java -cp test-out com.fiw.blockdash.SweepTest
-          java -cp test-out com.fiw.blockdash.LandingTest
-          java -cp test-out com.fiw.blockdash.DesignedCourseTest
-          java -cp test-out com.fiw.blockdash.PlatformContactTest
+          javac -d test-out src/main/java/com/fiw/miniworld/Grid.java tests/GridTest.java
+          java -cp test-out com.fiw.miniworld.GridTest
       - name: Compile Fabric mod
         run: gradle clean build --no-daemon --stacktrace
-      - name: Minecraft dedicated server collision smoke test
+      - name: Dedicated server smoke test
         run: |
           mkdir -p run
           printf 'eula=true\n' > run/eula.txt
@@ -36,6 +32,6 @@ jobs:
           python3 tests/server_smoke.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Fiw-BlockDash-3.5.3
-          path: build/libs/Fiw-BlockDash-3.5.3.jar
+          name: Fiw-MiniWorld-0.1.0
+          path: build/libs/Fiw-MiniWorld-0.1.0.jar
           if-no-files-found: error

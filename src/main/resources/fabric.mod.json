@@ -1,22 +1,23 @@
 {
   "schemaVersion": 1,
-  "id": "fiw_blockdash",
-  "version": "3.5.3",
-  "name": "Fiw BlockDash",
-  "description": "Recorridos deterministas, paredes móviles y parkour sólido.",
+  "id": "fiw_miniworld",
+  "version": "0.1.0",
+  "name": "Fiw MiniWorld",
+  "description": "Micro-worlds, two resizing potions and persistent 1:64 miniature construction.",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.fiw.blockdash.FiwBlockDash"
+      "com.fiw.miniworld.MiniWorld"
+    ],
+    "client": [
+      "com.fiw.miniworld.MiniWorldClient"
     ]
   },
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "1.21.1",
     "java": ">=21",
-    "fabric-api": "*"
-  },
-  "mixins": [
-    "fiw_blockdash.mixins.json"
-  ]
+    "fabric-api": "*",
+    "pehkui": ">=3.8.3"
+  }
 }
