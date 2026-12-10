@@ -46,9 +46,9 @@ public final class MiniWorld implements ModInitializer {
         }
         float target=grow?1f:SCALE;
         ScaleTypes.BASE.getScaleData(p).setScale(target);
-        // Base already changes motion, step height, reach and camera. Flight
-        // is independently controlled by Pehkui, so explicitly scale it too.
-        ScaleTypes.FLIGHT.getScaleData(p).setScale(grow?1f:SCALE);
+        // Pehkui scales actual SELF/PLAYER movement by MOTION (which already
+        // inherits BASE). Scaling FLIGHT again made creative flight 1/4096.
+        ScaleTypes.FLIGHT.getScaleData(p).setScale(1f);
         ScaleTypes.BLOCK_REACH.getScaleData(p).setScale(grow?1f:1.75f);
         ScaleTypes.BASE.getScaleData(p).setPersistence(false);
         ScaleTypes.FLIGHT.getScaleData(p).setPersistence(false);

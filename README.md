@@ -10,3 +10,5 @@ Fabric 1.21.1, Java 21, Fabric API, Pehkui 3.8.3. Replace 0.1.0 in both client a
 - /miniworld shrink [player], /miniworld grow [player]
 
 0.3.0: replace per-frame block-entity renderer with Fabric Renderer API chunk-baked model; immutable cell snapshots, native terrain buffers, cull between containers, preserve texture UVs, native cutout/translucent layers, emissive luminous materials. Existing NBT and all interactions unchanged. Actual FPS and Sodium/Iris compatibility need client testing.
+
+0.3.1: leave the independent Pehkui flight multiplier at 1 on resize; base motion still applies. Creative flight needs real-client testing. Existing tiny players can use /scale set pehkui:flight 1 @s or shrink again.
