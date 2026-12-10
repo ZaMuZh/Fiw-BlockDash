@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.9.2' }
-version = '0.2.0'
+version = '0.3.0'
 group = 'com.fiw'
 base { archivesName = 'Fiw-MiniWorld' }
 repositories { mavenCentral(); maven { url = 'https://api.modrinth.com/maven' }; maven { url = 'https://jitpack.io'; content { includeGroup 'com.github.Virtuoel' } } }

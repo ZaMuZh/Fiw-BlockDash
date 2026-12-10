@@ -10,7 +10,7 @@ public final class MicroBlock extends BlockWithEntity {
     public MicroBlock(Settings settings){super(settings);}
     @Override protected MapCodec<? extends BlockWithEntity> getCodec(){return CODEC;}
     @Override public BlockEntity createBlockEntity(BlockPos pos,BlockState state){return new MicroEntity(pos,state);}
-    @Override protected BlockRenderType getRenderType(BlockState state){return BlockRenderType.INVISIBLE;}
+    @Override protected BlockRenderType getRenderType(BlockState state){return BlockRenderType.MODEL;}
     private VoxelShape cells(BlockView world,BlockPos pos){
         return world.getBlockEntity(pos) instanceof MicroEntity m?m.shape():VoxelShapes.empty();
     }

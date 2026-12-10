@@ -14,10 +14,15 @@ public final class MicroEntity extends BlockEntity {
     final Map<Integer,BlockState> cells=new HashMap<>();
     private VoxelShape cachedShape,cachedOutline;
     long revision;
+    private volatile Map<Integer,BlockState> renderData=Map.of();
+    @Override public Object getRenderData(){return renderData;}
     public MicroEntity(BlockPos pos,BlockState state){super(MiniWorld.MICRO_TYPE,pos,state);}
     VoxelShape shape(){if(cachedShape==null)cachedShape=MicroShapes.build(cells,false);return cachedShape;}
     VoxelShape outline(){if(cachedOutline==null)cachedOutline=MicroShapes.build(cells,true);return cachedOutline;}
-    void invalidate(){cachedShape=null;cachedOutline=null;revision++;}
+    void invalidate(){
+        cachedShape=null;cachedOutline=null;revision++;
+        if(world==null||world.isClient)renderData=Map.copyOf(cells);
+    }
     boolean replace(int i,BlockState state){if(!cells.containsKey(i))return false;cells.put(i,state);changed();return true;}
     void changed(){
         invalidate();markDirty();
@@ -55,6 +60,10 @@ public final class MicroEntity extends BlockEntity {
             }
         }
         invalidate();
+        if(world!=null&&world.isClient){
+            BlockState s=getCachedState();
+            world.updateListeners(pos,s,s,Block.NOTIFY_ALL);
+        }
     }
     @Override public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup lookup){return createNbt(lookup);}
     @Override public BlockEntityUpdateS2CPacket toUpdatePacket(){return BlockEntityUpdateS2CPacket.create(this);}
